@@ -1,0 +1,48 @@
+# المسار في GitHub: .github/workflows/build-apk.yml
+name: Build APK Automatically
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1 - سحب الكود
+        uses: actions/checkout@v4
+
+      - name: 2 - تثبيت Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3 - تثبيت Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 4 - تثبيت أدوات Android
+        uses: android-actions/setup-android@v3
+
+      - name: 5 - تثبيت الحزم
+        run: npm install
+
+      - name: 6 - إضافة منصة Android
+        run: |
+          npx cap add android || echo "android already exists"
+          npx cap sync android
+
+      - name: 7 - بناء APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 8 - رفع ملف APK جاهز للتحميل
+        uses: actions/upload-artifact@v4
+        with:
+          name: diwan-royal-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
