@@ -1,4 +1,5 @@
-# المسار في GitHub: .github/workflows/build-apk.yml
+# المسار: .github/workflows/build-apk.yml
+# النسخة المصححة V2
 name: Build APK Automatically
 
 on:
@@ -12,36 +13,31 @@ jobs:
     steps:
       - name: 1 - سحب الكود
         uses: actions/checkout@v4
-
       - name: 2 - تثبيت Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-
       - name: 3 - تثبيت Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: 4 - تثبيت أدوات Android
-        uses: android-actions/setup-android@v3
-
+      - name: 4 - تجهيز Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
       - name: 5 - تثبيت الحزم
         run: npm install
-
-      - name: 6 - إضافة منصة Android
+      - name: 6 - اضافة منصة Android
         run: |
           npx cap add android || echo "android already exists"
           npx cap sync android
-
       - name: 7 - بناء APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: 8 - رفع ملف APK جاهز للتحميل
+          ./gradlew assembleDebug --stacktrace
+      - name: 8 - رفع ملف APK
         uses: actions/upload-artifact@v4
         with:
           name: diwan-royal-apk
