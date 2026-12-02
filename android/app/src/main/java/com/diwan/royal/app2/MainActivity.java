@@ -6,6 +6,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.content.Context;
 import com.getcapacitor.BridgeActivity;
 
@@ -13,13 +14,14 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // نربط جسر الطباعة بعد ما يجهز WebView
-        getBridge().addWebViewListener(new com.getcapacitor.Bridge.WebViewListener() {
-            @Override
-            public void onPageFinished(WebView webView) {
-                webView.addJavascriptInterface(new PrintBridge(MainActivity.this, webView), "AndroidPrint");
+        try {
+            WebView w = getBridge().getWebView();
+            if (w != null) {
+                w.addJavascriptInterface(new PrintBridge(this, w), "AndroidPrint");
             }
-        });
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     public static class PrintBridge {
@@ -32,16 +34,15 @@ public class MainActivity extends BridgeActivity {
             webView.post(new Runnable() {
                 @Override
                 public void run() {
-                    // ننشئ WebView خفي للطباعة فقط
                     WebView printView = new WebView(ctx);
                     printView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
-                    printView.setWebViewClient(new android.webkit.WebViewClient() {
+                    printView.setWebViewClient(new WebViewClient() {
                         @Override
                         public void onPageFinished(WebView view, String url) {
                             PrintManager pm = (PrintManager) ctx.getSystemService(Context.PRINT_SERVICE);
-                            PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("حساباتي-كشف-حساب");
+                            PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("hesabati-kashf");
                             PrintAttributes attrs = new PrintAttributes.Builder()
-                                .setMediaSize(PrintAttributes.MediaSize.A4)
+                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                                 .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300))
                                 .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                 .build();
