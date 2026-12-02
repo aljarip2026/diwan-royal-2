@@ -1,4 +1,4 @@
-name: Build Signed APK V8
+name: Build APK - حساباتي
 
 on:
   push:
@@ -9,46 +9,63 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: تحميل الكود
+        uses: actions/checkout@v4
+
+      - name: تثبيت Node
+        uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - uses: actions/setup-java@v4
+          node-version: 20
+
+      - name: تثبيت Java
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
-      - name: تجهيز Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
-          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
-      - name: تنظيف كامل
-        run: |
-          rm -rf android www node_modules package-lock.json
-          rm -f capacitor.config.ts
+          distribution: temurin
+          java-version: 17
+
       - name: تثبيت الحزم
         run: npm install
-      - name: تجهيز www
+
+      - name: تجهيز مجلد www
         run: |
-          SRC=$(find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*" | head -n 1 | xargs dirname)
-          mkdir -p www
-          cp "$SRC/index.html" www/
-          cp "$SRC/manifest.json" www/ || true
-          cp -r "$SRC/css" www/ || true
-          cp -r "$SRC/js" www/ || true
-          ls -lh www/
-          ls -lh www/css/ www/js/
-      - name: بناء Android
+          mkdir -p www/css www/js www/assets
+          cp index.html www/
+          cp manifest.json www/ 2>/dev/null || true
+          cp css/style.css www/css/
+          cp js/*.js www/js/
+          cp assets/icon.png www/assets/ 2>/dev/null || echo "لا توجد ايقونة في assets"
+
+      - name: اضافة اندرويد
         run: |
-          npx cap add android
+          npx cap add android || true
           npx cap sync android
+
+      - name: تركيب الايقونة في اندرويد
+        run: |
+          python3 -c "
+          from PIL import Image
+          import pathlib
+          src = pathlib.Path('assets/icon.png')
+          if src.exists():
+              im = Image.open(src).convert('RGB')
+              for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+                  out = pathlib.Path('android/app/src/main/res') / folder
+                  out.mkdir(parents=True, exist_ok=True)
+                  im.resize((size,size)).save(out / 'ic_launcher.png')
+                  im.resize((size,size)).save(out / 'ic_launcher_round.png')
+              print('تم تركيب الايقونة')
+          else:
+              print('icon.png غير موجود في assets')
+          "
+
       - name: بناء APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-          ls -lh app/build/outputs/apk/debug/
+          ./gradlew assembleDebug
+
       - name: رفع APK
         uses: actions/upload-artifact@v4
         with:
-          name: diwan-v8-apk
+          name: hesabati-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
