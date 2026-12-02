@@ -26,14 +26,33 @@ jobs:
       - name: تثبيت الحزم
         run: npm install
 
+      - name: اين ملفاتك؟ - فحص
+        run: |
+          echo "=== كل الملفات في المستودع ==="
+          find . -type f -not -path "./.git/*" -not -path "./node_modules/*" | head -n 100
+
       - name: تجهيز مجلد www
         run: |
           mkdir -p www/css www/js www/assets
-          cp index.html www/
-          cp manifest.json www/ 2>/dev/null || true
-          cp css/style.css www/css/
-          cp js/*.js www/js/
-          cp assets/icon.png www/assets/ 2>/dev/null || echo "لا توجد ايقونة في assets"
+          # يدور على index.html وين ما كان
+          INDEX=$(find . -name "index.html" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" | head -n 1)
+          echo "لقينا index في: $INDEX"
+          if [ -z "$INDEX" ]; then echo "خطأ: index.html غير موجود في أي مكان!"; exit 1; fi
+          cp "$INDEX" www/index.html
+          # يدور على style.css
+          CSS=$(find . -name "style.css" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1)
+          if [ -n "$CSS" ]; then cp "$CSS" www/css/style.css; echo "نسخنا style من $CSS"; fi
+          # يدور على ملفات js
+          for f in $(find . -name "*.js" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" -not -name "capacitor.config.js"); do
+            echo "نسخ $f"
+            cp "$f" www/js/
+          done
+          # يدور على manifest و capacitor
+          find . -name "manifest.json" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/ || true
+          find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/assets/icon.png || true
+          find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} assets/icon.png || true
+          echo "=== محتوى www ==="
+          ls -R www
 
       - name: اضافة اندرويد
         run: |
@@ -45,17 +64,18 @@ jobs:
           python3 -c "
           from PIL import Image
           import pathlib
-          src = pathlib.Path('assets/icon.png')
-          if src.exists():
-              im = Image.open(src).convert('RGB')
-              for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
-                  out = pathlib.Path('android/app/src/main/res') / folder
-                  out.mkdir(parents=True, exist_ok=True)
-                  im.resize((size,size)).save(out / 'ic_launcher.png')
-                  im.resize((size,size)).save(out / 'ic_launcher_round.png')
-              print('تم تركيب الايقونة')
+          for p in [pathlib.Path('assets/icon.png'), pathlib.Path('www/assets/icon.png')]:
+              if p.exists():
+                  im = Image.open(p).convert('RGB')
+                  for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+                      out = pathlib.Path('android/app/src/main/res') / folder
+                      out.mkdir(parents=True, exist_ok=True)
+                      im.resize((size,size)).save(out / 'ic_launcher.png')
+                      im.resize((size,size)).save(out / 'ic_launcher_round.png')
+                  print('تم تركيب الايقونة من', p)
+                  break
           else:
-              print('icon.png غير موجود في assets')
+              print('icon.png غير موجود')
           "
 
       - name: بناء APK
