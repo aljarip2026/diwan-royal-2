@@ -12,14 +12,10 @@ async function setupBackButton(){
   try{
     var Cap = window.Capacitor;
     if(Cap && Cap.Plugins && Cap.Plugins.App){
-      // نلغي سلوك الخروج التلقائي - نحن نتحكم بالرجوع
       Cap.Plugins.App.addListener('backButton', function(){
-        // 1) اذا فيه نافذة او قائمة مفتوحة، سكرها فقط ولا تخرج
         if(closeTopLayer()) return;
-        // 2) اذا انت مو في الرئيسية، ارجع للرئيسية ولا تخرج
         var home = document.getElementById('page-home');
         if(home && !home.classList.contains('active')){ goPage('home'); return; }
-        // 3) اذا انت في الرئيسية، لازم تضغط مرتين بسرعة عشان تخرج
         var now = Date.now();
         if(now - lastBackPress < 2000){
           Cap.Plugins.App.exitApp();
@@ -30,7 +26,6 @@ async function setupBackButton(){
       });
     }
   }catch(e){}
-  // للمتصفح - نفس الفكرة
   window.addEventListener('popstate', function(){
     closeTopLayer();
   });
@@ -38,13 +33,23 @@ async function setupBackButton(){
 async function exportBackupToPhone(){
   var data = JSON.stringify({txs:txs, accounts:accounts, settings:settings}, null, 2);
   var fileName = 'hesabati-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  // 1) الطريقة الاصلية - تحفظ في ملفات الهاتف > Download > حساباتي
+  if(window.AndroidBackup && window.AndroidBackup.saveBackup){
+    try{
+      var res = window.AndroidBackup.saveBackup(data, fileName);
+      if(res === 'ok'){
+        alert('تم حفظ النسخة في ملفات الهاتف ✅\nملفاتي > Download > حساباتي > ' + fileName);
+        return;
+      }
+    }catch(e){}
+  }
+  // 2) احتياط - لو ما اشتغل الجسر
   try{
     var Cap = window.Capacitor;
     if(Cap && Cap.Plugins && Cap.Plugins.Filesystem && Cap.Plugins.Share){
       var fs = Cap.Plugins.Filesystem;
-      var res = await fs.writeFile({ path: fileName, data: btoa(unescape(encodeURIComponent(data))), directory: 'CACHE', encoding: 'base64', recursive: true });
-      await Cap.Plugins.Share.share({ title: 'نسخة حساباتي', text: 'احفظها في ملفات الهاتف', url: res.uri, dialogTitle: 'حفظ النسخة - اختر ملفاتي او Drive' });
-      alert('تم تجهيز النسخة - اختر من القائمة اين تحفظها في ملفات الهاتف');
+      var r = await fs.writeFile({ path: fileName, data: btoa(unescape(encodeURIComponent(data))), directory: 'CACHE', encoding: 'base64', recursive: true });
+      await Cap.Plugins.Share.share({ title: 'نسخة حساباتي', text: 'احفظها في ملفات الهاتف', url: r.uri, dialogTitle: 'حفظ النسخة - اختر ملفاتي' });
       return;
     }
   }catch(e){}
