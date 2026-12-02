@@ -1,4 +1,4 @@
-name: Build APK - Clean Release
+name: Build Signed APK
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
           yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
-      - name: تنظيف كامل - حذف البناء القديم
+      - name: تنظيف كامل
         run: |
           rm -rf android www node_modules package-lock.json
           rm -f capacitor.config.ts
@@ -29,30 +29,25 @@ jobs:
         run: npm install
       - name: تجهيز مجلد www
         run: |
-          ls -R
           SRC=$(find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*" | head -n 1 | xargs dirname)
-          echo "لقيت الملفات في: $SRC"
           mkdir -p www
           cp "$SRC/index.html" www/
           cp "$SRC/manifest.json" www/ || true
           cp -r "$SRC/css" www/ || true
           cp -r "$SRC/js" www/ || true
           ls -R www
-      - name: بناء Android من الصفر
+      - name: بناء Android
         run: |
           npx cap add android
           npx cap sync android
-      - name: بناء APK Release
+      - name: بناء APK Debug - موقع تلقائيا ويتثبت
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
-      - name: فحص الـ APK قبل الرفع
-        run: |
-          ls -lh android/app/build/outputs/apk/release/
-          $ANDROID_SDK_ROOT/build-tools/34.0.0/aapt dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk | head -n 20 || true
-      - name: رفع APK
+          ./gradlew assembleDebug --stacktrace
+          ls -lh app/build/outputs/apk/debug/
+      - name: رفع APK الموقع الجاهز
         uses: actions/upload-artifact@v4
         with:
-          name: diwan-royal-release-apk
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: diwan-royal-signed-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
