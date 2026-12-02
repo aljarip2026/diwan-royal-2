@@ -1,4 +1,4 @@
-name: Build APK Automatically
+name: Build APK - Clean Release
 
 on:
   push:
@@ -21,37 +21,38 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
           yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: تنظيف كامل - حذف البناء القديم
+        run: |
+          rm -rf android www node_modules package-lock.json
+          rm -f capacitor.config.ts
       - name: تثبيت الحزم
         run: npm install
-      - name: حذف ملف TS القديم
-        run: rm -f capacitor.config.ts
-      - name: البحث عن ملفاتك وتجهيز www
+      - name: تجهيز مجلد www
         run: |
-          echo "=== وين ملفاتك؟ ==="
           ls -R
-          echo "=== البحث عن index.html ==="
-          find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*"
           SRC=$(find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*" | head -n 1 | xargs dirname)
-          echo "لقيته في: $SRC"
-          rm -rf www
+          echo "لقيت الملفات في: $SRC"
           mkdir -p www
           cp "$SRC/index.html" www/
           cp "$SRC/manifest.json" www/ || true
           cp -r "$SRC/css" www/ || true
           cp -r "$SRC/js" www/ || true
-          cp -r "$SRC/assets" www/ || true
           ls -R www
-      - name: اضافة منصة Android
+      - name: بناء Android من الصفر
         run: |
-          npx cap add android || echo "android already exists"
+          npx cap add android
           npx cap sync android
-      - name: بناء APK
+      - name: بناء APK Release
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
+      - name: فحص الـ APK قبل الرفع
+        run: |
+          ls -lh android/app/build/outputs/apk/release/
+          $ANDROID_SDK_ROOT/build-tools/34.0.0/aapt dump badging android/app/build/outputs/apk/release/app-release-unsigned.apk | head -n 20 || true
       - name: رفع APK
         uses: actions/upload-artifact@v4
         with:
-          name: diwan-royal-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: diwan-royal-release-apk
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
