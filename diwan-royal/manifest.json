@@ -1,0 +1,11 @@
+{
+  "name": "الديوان الملكي",
+  "short_name": "الديوان",
+  "display": "standalone",
+  "start_url": ".",
+  "background_color": "#0B0716",
+  "theme_color": "#D4AF37",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": []
+}
