@@ -26,32 +26,18 @@ jobs:
       - name: تثبيت الحزم
         run: npm install
 
-      - name: اين ملفاتك؟ - فحص
-        run: |
-          echo "=== كل الملفات في المستودع ==="
-          find . -type f -not -path "./.git/*" -not -path "./node_modules/*" | head -n 100
-
       - name: تجهيز مجلد www
         run: |
           mkdir -p www/css www/js www/assets
-          # يدور على index.html وين ما كان
           INDEX=$(find . -name "index.html" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" | head -n 1)
           echo "لقينا index في: $INDEX"
-          if [ -z "$INDEX" ]; then echo "خطأ: index.html غير موجود في أي مكان!"; exit 1; fi
+          if [ -z "$INDEX" ]; then echo "خطأ: index.html غير موجود!"; exit 1; fi
           cp "$INDEX" www/index.html
-          # يدور على style.css
           CSS=$(find . -name "style.css" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1)
-          if [ -n "$CSS" ]; then cp "$CSS" www/css/style.css; echo "نسخنا style من $CSS"; fi
-          # يدور على ملفات js
-          for f in $(find . -name "*.js" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" -not -name "capacitor.config.js"); do
-            echo "نسخ $f"
-            cp "$f" www/js/
-          done
-          # يدور على manifest و capacitor
+          if [ -n "$CSS" ]; then cp "$CSS" www/css/style.css; fi
+          for f in $(find . -name "*.js" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" -not -name "capacitor.config.js"); do cp "$f" www/js/; done
           find . -name "manifest.json" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/ || true
           find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/assets/icon.png || true
-          find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} assets/icon.png || true
-          echo "=== محتوى www ==="
           ls -R www
 
       - name: اضافة اندرويد
@@ -59,24 +45,35 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
-      - name: تركيب الايقونة في اندرويد
+      - name: تركيب الايقونة - الحل الحقيقي
         run: |
           pip install Pillow
           python3 -c "
           from PIL import Image
-          import pathlib
+          import pathlib, shutil
+          src = None
           for p in [pathlib.Path('assets/icon.png'), pathlib.Path('www/assets/icon.png')]:
               if p.exists():
-                  im = Image.open(p).convert('RGB')
-                  for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
-                      out = pathlib.Path('android/app/src/main/res') / folder
-                      out.mkdir(parents=True, exist_ok=True)
-                      im.resize((size,size)).save(out / 'ic_launcher.png')
-                      im.resize((size,size)).save(out / 'ic_launcher_round.png')
-                  print('تم تركيب الايقونة من', p)
+                  src = p
                   break
+          if not src:
+              print('icon.png غير موجود - تاكد انه في assets/icon.png')
           else:
-              print('icon.png غير موجود')
+              im = Image.open(src).convert('RGB')
+              res = pathlib.Path('android/app/src/main/res')
+              # 1) نحذف الايقونة المتكيفة القديمة - هي سبب عدم ظهور ايقونتك
+              anydpi = res / 'mipmap-anydpi-v26'
+              if anydpi.exists():
+                  shutil.rmtree(anydpi)
+                  print('حذفنا الايقونة المتكيفة القديمة')
+              # 2) نركب ايقونتك في كل المقاسات
+              for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
+                  out = res / folder
+                  out.mkdir(parents=True, exist_ok=True)
+                  im.resize((size,size)).save(out / 'ic_launcher.png')
+                  im.resize((size,size)).save(out / 'ic_launcher_round.png')
+                  im.resize((size,size)).save(out / 'ic_launcher_foreground.png')
+              print('تم تركيب الايقونة من', src)
           "
 
       - name: بناء APK
