@@ -25,6 +25,15 @@ jobs:
         run: npm install
       - name: حذف ملف TS القديم
         run: rm -f capacitor.config.ts
+      - name: تجهيز مجلد www
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp index.html www/
+          cp manifest.json www/ || true
+          cp -r css www/ || true
+          cp -r js www/ || true
+          ls -R www
       - name: اضافة منصة Android
         run: |
           npx cap add android || echo "android already exists"
