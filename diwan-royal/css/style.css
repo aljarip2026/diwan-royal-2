@@ -1,13 +1,14 @@
 *{box-sizing:border-box}
-:root{--gold:#D4AF37;--gold2:#FFE98A;--bg:#0B0716;--bg2:#150C2E;--card:#1D1440;--card2:#241A4D;--text:#fff;--muted:#C9BEE8;--green:#22C98D;--red:#FF5C6C}
+:root{--gold:#D4AF37;--gold2:#FFE98A;--bg:#0A0A0A;--bg2:#141414;--card:#1C1C1C;--card2:#222222;--text:#fff;--muted:#B8B8B8;--green:#22C98D;--red:#FF5C6C}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:100px;direction:rtl;text-align:right}
 body[data-theme="emerald"]{--gold:#2ECC71;--gold2:#A8F0C8;--bg:#02120B;--card:#0A2E1F}
-body[data-theme="ruby"]{--gold:#FF4D5E;--gold2:#FFB3A6;--bg:#180404;--card:#331010}
+body[data-theme="ruby"]{--gold:#FF4D5E;--gold2:#FFB3A6;--bg:#180404;--card:#2A0A0A}
 body[data-theme="midnight"]{--gold:#4A90FF;--gold2:#A8CCFF;--bg:#020810;--card:#0E2447}
-body[data-theme="rose"]{--gold:#FF5C8A;--gold2:#FFB3C8;--bg:#1A050F;--card:#331022}
+body[data-theme="rose"]{--gold:#FF5C8A;--gold2:#FFB3C8;--bg:#1A050F;--card:#2A0A1A}
 body[data-theme="teal"]{--gold:#00C9B7;--gold2:#A8FFF5;--bg:#02120F;--card:#0A332D}
-body[data-theme="brown"]{--gold:#C68A3A;--gold2:#FFE1A8;--bg:#140B02;--card:#33200A}
+body[data-theme="brown"]{--gold:#C68A3A;--gold2:#FFE1A8;--bg:#140B02;--card:#2A1A08}
 body[data-theme="light"]{--gold:#B8860B;--gold2:#E8C84A;--bg:#FDF7E8;--card:#fff;--text:#1A1A1A;--muted:#6B5E2A}
+.topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#111111;border-bottom:2px solid var(--gold)}
 .topbar{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#150C2E;border-bottom:2px solid var(--gold)}
 .menu-btn{font-size:24px;background:none;border:none;color:var(--text);cursor:pointer}
 .brand{display:flex;gap:10px;align-items:center;flex:1}.brand .crown{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:grid;place-items:center;font-size:24px}
