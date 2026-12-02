@@ -1,4 +1,4 @@
-name: Build Signed APK
+name: Build Signed APK V8
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
           rm -f capacitor.config.ts
       - name: تثبيت الحزم
         run: npm install
-      - name: تجهيز مجلد www
+      - name: تجهيز www
         run: |
           SRC=$(find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*" | head -n 1 | xargs dirname)
           mkdir -p www
@@ -35,19 +35,20 @@ jobs:
           cp "$SRC/manifest.json" www/ || true
           cp -r "$SRC/css" www/ || true
           cp -r "$SRC/js" www/ || true
-          ls -R www
+          ls -lh www/
+          ls -lh www/css/ www/js/
       - name: بناء Android
         run: |
           npx cap add android
           npx cap sync android
-      - name: بناء APK Debug - موقع تلقائيا ويتثبت
+      - name: بناء APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
           ls -lh app/build/outputs/apk/debug/
-      - name: رفع APK الموقع الجاهز
+      - name: رفع APK
         uses: actions/upload-artifact@v4
         with:
-          name: diwan-royal-signed-apk
+          name: diwan-v8-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
