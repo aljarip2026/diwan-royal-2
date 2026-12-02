@@ -61,6 +61,7 @@ jobs:
 
       - name: تركيب الايقونة في اندرويد
         run: |
+          pip install Pillow
           python3 -c "
           from PIL import Image
           import pathlib
