@@ -40,10 +40,19 @@ jobs:
           find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/assets/icon.png || true
           ls -R www
 
-      - name: اضافة اندرويد
+      - name: اضافة اندرويد - اصلاح gradlew
         run: |
-          npx cap add android || true
+          # 1) نحفظ ملف الطباعة قبل الحذف
+          mkdir -p /tmp/save
+          if [ -f "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" ]; then cp "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" /tmp/save/MainActivity.java; echo "حفظنا MainActivity"; fi
+          # 2) نمسح اندرويد القديم الخربان ونبنيه من جديد
+          rm -rf android
+          npx cap add android
           npx cap sync android
+          # 3) نرجع ملف الطباعة
+          if [ -f "/tmp/save/MainActivity.java" ]; then cp /tmp/save/MainActivity.java "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java"; echo "رجعنا MainActivity"; fi
+          ls -l android/
+          ls -l android/gradlew || echo "gradlew مازال غير موجود"
 
       - name: تركيب الايقونة - الحل الحقيقي
         run: |
@@ -79,6 +88,7 @@ jobs:
       - name: بناء APK
         run: |
           cd android
+          if [ ! -f "gradlew" ]; then echo "gradlew غير موجود - نعيد بناء اندرويد"; cd ..; npx cap add android; npx cap sync android; cd android; fi
           chmod +x gradlew
           ./gradlew assembleDebug
 
