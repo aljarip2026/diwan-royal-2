@@ -1,14 +1,33 @@
+var isUnlocked = false;
 function checkLock(){
   var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
   var screen = document.getElementById('lockScreen');
   if(!screen) return;
-  if(s.lock){
+  if(s.lock && s.pattern && s.pattern.length){
+    // اذا القفل مفعل وفيه نمط محفوظ، لازم يظهر القفل كل مرة
     screen.classList.remove('hidden');
-    document.getElementById('lockMsg').textContent = (s.pattern && s.pattern.length) ? 'ارسم النمط لفتح حساباتي' : 'ارسم نمطا جديدا لحفظه - 4 نقاط على الاقل';
+    isUnlocked = false;
+    document.getElementById('lockMsg').textContent = 'ارسم النمط لفتح حساباتي';
+    initPattern();
+  } else if(s.lock){
+    screen.classList.remove('hidden');
+    isUnlocked = false;
+    document.getElementById('lockMsg').textContent = 'ارسم نمطا جديدا لحفظه - 4 نقاط على الاقل';
     initPattern();
   } else {
     screen.classList.add('hidden');
+    isUnlocked = true;
   }
+}
+function lockNow(){
+  var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
+  if(!s.lock) return;
+  var screen = document.getElementById('lockScreen');
+  if(!screen) return;
+  screen.classList.remove('hidden');
+  isUnlocked = false;
+  document.getElementById('lockMsg').textContent = 'ارسم النمط لفتح حساباتي';
+  initPattern();
 }
 function initPattern(){
   var canvas = document.getElementById('patternCanvas');
@@ -49,6 +68,7 @@ function initPattern(){
     }
     if(JSON.stringify(drawing) === JSON.stringify(cur.pattern)){
       document.getElementById('lockScreen').classList.add('hidden');
+      isUnlocked = true;
     } else {
       msg.textContent = 'نمط خاطئ - حاول مجددا';
     }
@@ -61,5 +81,38 @@ function initPattern(){
   };
   draw();
 }
-document.addEventListener('DOMContentLoaded', checkLock);
+// الحل الحقيقي: اول ما تخرج من التطبيق نقفله، واول ما ترجع يطلب النمط
+function setupLockOnBackground(){
+  try{
+    var Cap = window.Capacitor;
+    if(Cap && Cap.Plugins && Cap.Plugins.App){
+      Cap.Plugins.App.addListener('appStateChange', function(state){
+        if(!state.isActive){
+          // خرجت من التطبيق - نقفله
+          lockNow();
+        } else {
+          // رجعت للتطبيق - اذا القفل مفعل، لازم يظهر
+          var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
+          if(s.lock && !isUnlocked){
+            lockNow();
+          } else if(s.lock){
+            lockNow();
+          }
+        }
+      });
+    }
+  }catch(e){}
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ lockNow(); }
+    else {
+      var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
+      if(s.lock){ lockNow(); }
+    }
+  });
+  window.addEventListener('pagehide', function(){ lockNow(); });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  checkLock();
+  setupLockOnBackground();
+});
 window.addEventListener('load', checkLock);
