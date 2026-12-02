@@ -25,14 +25,21 @@ jobs:
         run: npm install
       - name: حذف ملف TS القديم
         run: rm -f capacitor.config.ts
-      - name: تجهيز مجلد www
+      - name: البحث عن ملفاتك وتجهيز www
         run: |
+          echo "=== وين ملفاتك؟ ==="
+          ls -R
+          echo "=== البحث عن index.html ==="
+          find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*"
+          SRC=$(find . -name "index.html" -not -path "./node_modules/*" -not -path "./android/*" -not -path "./www/*" | head -n 1 | xargs dirname)
+          echo "لقيته في: $SRC"
           rm -rf www
           mkdir -p www
-          cp index.html www/
-          cp manifest.json www/ || true
-          cp -r css www/ || true
-          cp -r js www/ || true
+          cp "$SRC/index.html" www/
+          cp "$SRC/manifest.json" www/ || true
+          cp -r "$SRC/css" www/ || true
+          cp -r "$SRC/js" www/ || true
+          cp -r "$SRC/assets" www/ || true
           ls -R www
       - name: اضافة منصة Android
         run: |
