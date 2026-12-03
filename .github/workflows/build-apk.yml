@@ -60,7 +60,8 @@ jobs:
           fi
           # 2 - إذا gradlew ناقص، سوي cap add من جديد ليكمل الملفات الناقصة
           if [ ! -f "android/gradlew" ]; then
-            echo "gradlew missing - running cap add to complete android folder"
+          echo "gradlew missing - running cap add to complete android folder"
+            rm -rf android
             npx cap add android
           else
             echo "gradlew exists - keeping folder"
