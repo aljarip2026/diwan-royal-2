@@ -10,12 +10,42 @@ function render(){
   var inn = txs.filter(function(t){return t.type==='in';}).reduce(function(a,t){return a + Number(t.amount);},0);
   var out = txs.filter(function(t){return t.type==='out';}).reduce(function(a,t){return a + Number(t.amount);},0);
   $('totalIn').textContent = fmt(inn); $('totalOut').textContent = fmt(out); $('totalBal').textContent = fmt(inn-out); $('txCount').textContent = txs.length + ' حركة';
-  $('recentList').innerHTML = txs.slice(-10).reverse().map(function(t){ return '<div class="tx '+t.type+'"><div><b>'+t.note+'</b><br><small>'+t.date+' - '+t.account+' - '+t.curr+'</small></div><div class="amt">'+(t.type==='in'?'+':'-')+' '+fmt(t.amount)+' '+t.curr+'</div></div>'; }).join('') || '<p class="muted">لا توجد حركات بعد</p>';
+  // اخر الحركات مع تعديل وحذف
+  $('recentList').innerHTML = txs.map(function(t,i){
+    var idx = txs.length - 1 - i;
+    var real = txs[idx];
+    return '<div class="tx '+real.type+'"><div><b>'+real.note+'</b><br><small>'+real.date+' - '+real.account+' - '+real.curr+'</small></div><div style="text-align:left"><div class="amt">'+(real.type==='in'?'+':'-')+' '+fmt(real.amount)+' '+real.curr+'</div><div style="display:flex;gap:6px;margin-top:6px"><button class="chip" onclick="editTx('+idx+')">✏️ تعديل</button><button class="chip" onclick="delTx('+idx+')" style="border-color:#FF5C6C;color:#FF5C6C">🗑️ حذف</button></div></div></div>';
+  }).reverse().slice(0,10).join('') || '<p class="muted">لا توجد حركات بعد</p>';
   $('fAccount').innerHTML = accounts.map(function(a){ return '<option>'+a.name+'</option>'; }).join('');
   $('rAccount').innerHTML = '<option value="ALL">كل الحسابات</option>' + accounts.map(function(a){ return '<option>'+a.name+'</option>'; }).join('');
   $('accList').innerHTML = accounts.map(function(a,i){ return '<div class="tx"><div><b>'+a.name+'</b><br><small>'+a.curr+'</small></div><div><b>'+fmt(a.bal)+' '+a.curr+'</b><br><button class="chip" onclick="delAcc('+i+')">حذف</button></div></div>'; }).join('');
+  if($('eAccount')) $('eAccount').innerHTML = accounts.map(function(a){ return '<option>'+a.name+'</option>'; }).join('');
 }
 window.delAcc = function(i){ if(confirm('حذف الحساب؟')){ accounts.splice(i,1); save(); } };
+window.delTx = function(i){
+  if(confirm('هل تريد حذف هذه الحركة نهائيا؟')){
+    txs.splice(i,1); save(); alert('تم حذف الحركة ✅');
+  }
+};
+window.editTx = function(i){
+  var t = txs[i]; if(!t) return;
+  $('eIndex').value = i;
+  $('eAmount').value = t.amount;
+  $('eNote').value = t.note;
+  $('eDate').value = t.date;
+  $('eCurr').value = t.curr;
+  $('eType').value = t.type;
+  $('eAccount').value = t.account;
+  $('editModal').classList.remove('hidden');
+  try{ history.pushState({modal:1}, ''); }catch(e){}
+};
+if($('closeEdit')) $('closeEdit').onclick = function(){ $('editModal').classList.add('hidden'); try{ history.back(); }catch(e){} };
+if($('editForm')) $('editForm').onsubmit = function(e){
+  e.preventDefault();
+  var i = Number($('eIndex').value);
+  txs[i] = {type:$('eType').value, amount:Number($('eAmount').value), curr:$('eCurr').value, date:$('eDate').value, note:$('eNote').value.trim(), account:$('eAccount').value, cat:txs[i].cat||'عام'};
+  save(); $('editModal').classList.add('hidden'); alert('تم تعديل الحركة ✅');
+};
 function goPage(name){
   document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
   $('page-'+name).classList.add('active');
@@ -28,12 +58,19 @@ document.querySelectorAll('[data-nav]').forEach(function(b){ b.onclick = functio
 document.querySelectorAll('[data-drawer]').forEach(function(a){ a.onclick = function(e){ e.preventDefault(); goPage(a.dataset.drawer); }; });
 document.querySelectorAll('.seg button').forEach(function(b){ b.onclick = function(){ curType = b.dataset.type; document.querySelectorAll('.seg button').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); }; });
 $('fDate').value = new Date().toISOString().slice(0,10);
-$('txForm').onsubmit = function(e){ e.preventDefault(); txs.push({type:curType, amount:Number($('fAmount').value), curr:$('fCurrency').value, date:$('fDate').value, note:$('fNote').value.trim(), account:$('fAccount').value, cat:$('fCat').value}); save(); $('saveMsg').textContent = 'تم حفظ الحركة بنجاح'; e.target.reset(); $('fDate').value = new Date().toISOString().slice(0,10); };
-$('accForm').onsubmit = function(e){ e.preventDefault(); accounts.push({name:$('aName').value.trim(), curr:$('aCurr').value, bal:Number($('aBal').value)||0}); save(); e.target.reset(); alert('تم اضافة الحساب'); };
+$('txForm').onsubmit = function(e){ e.preventDefault(); txs.push({type:curType, amount:Number($('fAmount').value), curr:$('fCurrency').value, date:$('fDate').value, note:$('fNote').value.trim(), account:$('fAccount').value, cat:$('fCat').value}); save(); $('saveMsg').textContent = 'تم حفظ الحركة بنجاح ✅'; e.target.reset(); $('fDate').value = new Date().toISOString().slice(0,10); };
+$('accForm').onsubmit = function(e){ e.preventDefault(); accounts.push({name:$('aName').value.trim(), curr:$('aCurr').value, bal:Number($('aBal').value)||0}); save(); e.target.reset(); alert('تم اضافة الحساب ✅'); };
 function setTheme(v){ settings.theme = v; applyTheme(); save(); }
 $('themeSelect').onchange = function(){ setTheme(this.value); };
 $('themeSelect2').onchange = function(){ setTheme(this.value); };
 $('lockToggle').onchange = function(){ settings.lock = this.checked; save(); if(settings.lock){ alert('تم تفعيل القفل - ارسم نمطك عند الدخول القادم'); checkLock(); } };
+// اعادة تعيين النمط من الاعدادات فقط - للامان
+if($('resetPatternSettings')) $('resetPatternSettings').onclick = function(){
+  if(confirm('هل تريد اعادة تعيين النمط؟ ستحتاج لرسم نمط جديد عند الدخول القادم.')){
+    settings.pattern = []; save();
+    alert('تمت اعادة التعيين ✅ ارسم نمطا جديدا عند الدخول القادم');
+  }
+};
 document.querySelectorAll('[data-preset]').forEach(function(b){ b.onclick = function(){ document.querySelectorAll('[data-preset]').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); var now = new Date(), f = $('rFrom'), t = $('rTo'); if(b.dataset.preset==='today') f.value = t.value = now.toISOString().slice(0,10); if(b.dataset.preset==='month'){ f.value = now.toISOString().slice(0,8)+'01'; t.value = now.toISOString().slice(0,10); } if(b.dataset.preset==='year'){ f.value = now.getFullYear()+'-01-01'; t.value = now.getFullYear()+'-12-31'; } if(b.dataset.preset==='all'){ f.value=''; t.value=''; } }; });
 function buildReport(){
   var f = $('rFrom').value, t = $('rTo').value, cur = $('rCurrency').value, acc = $('rAccount').value;
@@ -45,22 +82,46 @@ function buildReport(){
 function openModalFix(){ $('reportModal').classList.remove('hidden'); try{ history.pushState({modal:1}, ''); }catch(e){} }
 $('showReport').onclick = function(){ $('printArea').innerHTML = buildReport(); openModalFix(); };
 $('closeModal').onclick = function(){ $('reportModal').classList.add('hidden'); try{ history.back(); }catch(e){} };
-$('exportBtn').onclick = function(){ var blob = new Blob([JSON.stringify({txs:txs, accounts:accounts, settings:settings}, null, 2)], {type:'application/json'}); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hesabati-backup.json'; a.click(); };
 $('exportCsv').onclick = function(){ var csv = 'التاريخ,البيان,المدين,الدائن,العملة\n' + txs.map(function(t){ return t.date+','+t.note+','+(t.type==='in'?t.amount:0)+','+(t.type==='out'?t.amount:0)+','+t.curr; }).join('\n'); var blob = new Blob(['\ufeff'+csv], {type:'text/csv'}); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hesabati.csv'; a.click(); };
-$('importFile').onchange = function(e){ var r = new FileReader(); r.onload = function(){ try{ var d = JSON.parse(r.result); txs = d.txs||txs; accounts = d.accounts||accounts; save(); alert('تمت الاستعادة بنجاح'); }catch(err){ alert('ملف غير صالح'); } }; r.readAsText(e.target.files[0]); };
+$('importFile').onchange = function(e){ var r = new FileReader(); r.onload = function(){ try{ var d = JSON.parse(r.result); txs = d.txs||txs; accounts = d.accounts||accounts; save(); alert('تمت الاستعادة بنجاح ✅'); }catch(err){ alert('ملف غير صالح'); } }; r.readAsText(e.target.files[0]); };
 $('clearBtn').onclick = function(){ if(confirm('مسح كل البيانات؟')){ txs=[]; save(); } };
+// القائمة الجانبية + تواصل معنا + حول التطبيق
 function openDrawer(){ $('drawer').classList.add('open'); $('drawerOverlay').classList.add('show'); }
 function closeDrawer(){ $('drawer').classList.remove('open'); $('drawerOverlay').classList.remove('show'); }
 $('menuBtn').onclick = openDrawer;
 $('closeDrawer').onclick = closeDrawer;
 $('drawerOverlay').onclick = closeDrawer;
-var startX = 0;
-document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
-document.addEventListener('touchend', function(e){ var endX = e.changedTouches[0].clientX; if(startX < 50 && endX - startX > 80) openDrawer(); if(endX - startX < -80) closeDrawer(); }, {passive:true});
+if($('drawerContact')) $('drawerContact').onclick = function(e){ e.preventDefault(); closeDrawer(); $('contactModal').classList.remove('hidden'); try{ history.pushState({modal:1}, ''); }catch(e){} };
+if($('drawerAbout')) $('drawerAbout').onclick = function(e){ e.preventDefault(); closeDrawer(); $('aboutModal').classList.remove('hidden'); try{ history.pushState({modal:1}, ''); }catch(e){} };
+if($('closeContact')) $('closeContact').onclick = function(){ $('contactModal').classList.add('hidden'); try{ history.back(); }catch(e){} };
+if($('closeAbout')) $('closeAbout').onclick = function(){ $('aboutModal').classList.add('hidden'); try{ history.back(); }catch(e){} };
+// عند الضغط على الرقم تظهر خيارات اتصال وواتساب
+if($('contactNumberBtn')) $('contactNumberBtn').onclick = function(){
+  var opts = $('contactOptions');
+  opts.classList.toggle('hidden');
+  opts.style.display = opts.classList.contains('hidden') ? 'none' : 'flex';
+};
+if($('callBtn')) $('callBtn').onclick = function(){ window.location.href = 'tel:+967784693794'; };
+if($('waBtn')) $('waBtn').onclick = function(){ window.open('https://wa.me/967784693794?text=' + encodeURIComponent('مرحبا، اريد الاستفسار عن تطبيق حساباتي'), '_blank'); };
+// سحب الشاشة لليسار يفتح القائمة - وسحب لليمين يقفلها
+var startX = 0, startY = 0;
+document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, {passive:true});
+document.addEventListener('touchend', function(e){
+  var endX = e.changedTouches[0].clientX;
+  var endY = e.changedTouches[0].clientY;
+  if(Math.abs(endY - startY) > 80) return;
+  // في RTL القائمة على اليمين، السحب من اليمين لليسار يفتحها، والعكس يقفلها
+  if(startX > window.innerWidth - 50 && endX - startX < -80) openDrawer();
+  if(endX - startX > 80) closeDrawer();
+  if(startX < 50 && endX - startX > 80) openDrawer();
+}, {passive:true});
 window.addEventListener('popstate', function(){
   var modal = $('reportModal');
   if(modal && !modal.classList.contains('hidden')){ modal.classList.add('hidden'); return; }
   var drawer = $('drawer');
   if(drawer && drawer.classList.contains('open')){ closeDrawer(); return; }
+  var c = $('contactModal'); if(c && !c.classList.contains('hidden')){ c.classList.add('hidden'); return; }
+  var a = $('aboutModal'); if(a && !a.classList.contains('hidden')){ a.classList.add('hidden'); return; }
+  var em = $('editModal'); if(em && !em.classList.contains('hidden')){ em.classList.add('hidden'); return; }
 });
 applyTheme(); render();
