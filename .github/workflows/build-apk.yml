@@ -1,98 +1,65 @@
 name: Build APK - حساباتي
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: تحميل الكود
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: تثبيت Node
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
 
-      - name: تثبيت Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: تثبيت الحزم
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
         run: npm install
 
-      - name: تجهيز مجلد www
-        run: |
-          mkdir -p www/css www/js www/assets
-          INDEX=$(find . -name "index.html" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" | head -n 1)
-          echo "لقينا index في: $INDEX"
-          if [ -z "$INDEX" ]; then echo "خطأ: index.html غير موجود!"; exit 1; fi
-          cp "$INDEX" www/index.html
-          CSS=$(find . -name "style.css" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1)
-          if [ -n "$CSS" ]; then cp "$CSS" www/css/style.css; fi
-          for f in $(find . -name "*.js" -not -path "./www/*" -not -path "./android/*" -not -path "./node_modules/*" -not -name "capacitor.config.js"); do cp "$f" www/js/; done
-          find . -name "manifest.json" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/ || true
-          find . -name "icon.png" -not -path "./www/*" -not -path "./node_modules/*" | head -n 1 | xargs -I{} cp {} www/assets/icon.png || true
-          ls -R www
+      - name: Build web
+        run: npm run build
 
-      - name: اضافة اندرويد - اصلاح gradlew
+      - name: Add Android ONLY if missing - لا تمسح MainActivity
         run: |
-          # 1) نحفظ ملف الطباعة قبل الحذف
-          mkdir -p /tmp/save
-          if [ -f "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" ]; then cp "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" /tmp/save/MainActivity.java; echo "حفظنا MainActivity"; fi
-          # 2) نمسح اندرويد القديم الخربان ونبنيه من جديد
-          rm -rf android
-          npx cap add android
-          npx cap sync android
-          # 3) نرجع ملف الطباعة
-          if [ -f "/tmp/save/MainActivity.java" ]; then cp /tmp/save/MainActivity.java "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java"; echo "رجعنا MainActivity"; fi
-          ls -l android/
-          ls -l android/gradlew || echo "gradlew مازال غير موجود"
+          if [ ! -d "android/app/src/main/java/com/diwan/royal/app2" ]; then
+            echo "Android folder missing - adding fresh"
+            npx cap add android
+          else
+            echo "Android folder exists - KEEP custom MainActivity, do NOT add"
+          fi
 
-      - name: تركيب الايقونة - الحل الحقيقي
+      - name: Sync - يحدث الواجهة فقط ولا يمسح MainActivity
+        run: npx cap sync android
+
+      - name: Verify MainActivity has bridge
         run: |
-          pip install Pillow
-          python3 -c "
-          from PIL import Image
-          import pathlib, shutil
-          src = None
-          for p in [pathlib.Path('assets/icon.png'), pathlib.Path('www/assets/icon.png')]:
-              if p.exists():
-                  src = p
-                  break
-          if not src:
-              print('icon.png غير موجود - تاكد انه في assets/icon.png')
-          else:
-              im = Image.open(src).convert('RGB')
-              res = pathlib.Path('android/app/src/main/res')
-              # 1) نحذف الايقونة المتكيفة القديمة - هي سبب عدم ظهور ايقونتك
-              anydpi = res / 'mipmap-anydpi-v26'
-              if anydpi.exists():
-                  shutil.rmtree(anydpi)
-                  print('حذفنا الايقونة المتكيفة القديمة')
-              # 2) نركب ايقونتك في كل المقاسات
-              for folder, size in [('mipmap-mdpi',48),('mipmap-hdpi',72),('mipmap-xhdpi',96),('mipmap-xxhdpi',144),('mipmap-xxxhdpi',192)]:
-                  out = res / folder
-                  out.mkdir(parents=True, exist_ok=True)
-                  im.resize((size,size)).save(out / 'ic_launcher.png')
-                  im.resize((size,size)).save(out / 'ic_launcher_round.png')
-                  im.resize((size,size)).save(out / 'ic_launcher_foreground.png')
-              print('تم تركيب الايقونة من', src)
-          "
+          if grep -q "AndroidBridge" android/app/src/main/java/com/diwan/royal/app2/MainActivity.java; then
+            echo "✅ MainActivity has AndroidBridge - print will work"
+          else
+            echo "❌ MainActivity MISSING bridge - build will fail print"
+            exit 1
+          fi
 
-      - name: بناء APK
+      - name: Build APK
         run: |
           cd android
-          if [ ! -f "gradlew" ]; then echo "gradlew غير موجود - نعيد بناء اندرويد"; cd ..; npx cap add android; npx cap sync android; cd android; fi
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: رفع APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: hesabati-apk
