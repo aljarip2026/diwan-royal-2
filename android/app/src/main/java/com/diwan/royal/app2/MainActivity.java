@@ -53,7 +53,7 @@ public class MainActivity extends BridgeActivity {
                                     PrintManager printManager = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
                                     PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("hesabati-report");
                                     PrintAttributes attrs = new PrintAttributes.Builder()
-                                        .setMediaSize(PrintAttributes.MediaSize.A4)
+                                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                                         .setResolution(new PrintAttributes.Resolution("hesabati", "hesabati", 300, 300))
                                         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                         .build();
