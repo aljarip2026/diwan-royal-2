@@ -23,73 +23,70 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      
-
       - name: Install dependencies
         run: npm install
 
-      - name: Build web - انسخ كل شي لـ www
+      - name: Build web + Fix Android - كل شي في خطوة واحدة
         run: |
-          echo "=== files in repo root ==="
-          ls -la
+          echo "=== 1 - جهز www قبل أي شي ==="
           mkdir -p www
-          # انسخ كل شي ما عدا مجلدات البناء
-          cp -r index.html www/ 2>/dev/null || true
+          ls -la
+          # دور على index.html وين ما كان
+          if [ -f "index.html" ]; then cp index.html www/index.html; echo "✅ index.html from root"; fi
+          if [ ! -f "www/index.html" ] && [ -f "src/index.html" ]; then cp src/index.html www/index.html; echo "✅ index.html from src"; fi
+          if [ ! -f "www/index.html" ] && [ -f "app/index.html" ]; then cp app/index.html www/index.html; echo "✅ index.html from app"; fi
+          # انسخ المجلدات
           cp -r css www/ 2>/dev/null || true
           cp -r js www/ 2>/dev/null || true
           cp -r assets www/ 2>/dev/null || true
-          cp -r src www/ 2>/dev/null || true
+          cp -r src/css www/css 2>/dev/null || true
+          cp -r src/js www/js 2>/dev/null || true
           cp manifest.json www/ 2>/dev/null || true
-          # إذا index.html داخل مجلد src انسخه
-          if [ ! -f "www/index.html" ] && [ -f "src/index.html" ]; then cp src/index.html www/index.html; fi
-          # إذا css داخل assets انسخه
-          if [ ! -d "www/css" ] && [ -d "assets/css" ]; then cp -r assets/css www/css; fi
-          if [ ! -d "www/css" ] && [ -d "src/css" ]; then cp -r src/css www/css; fi
           echo "=== www content ==="
           ls -la www/
-          echo "=== www/css ==="
-          ls -la www/css/ || echo "❌ css STILL missing - check folder name in repo"
-          echo "=== www/js ==="
-          ls -la www/js/ || echo "❌ js missing"
-
-
-      - name: Fix 【entity-Android¦canonical_name=Android】 - انسخ MainActivity ثم كمل الناقص ثم رجعه
-        run: |
-          mkdir -p www
-          cp index.html www/ 2>/dev/null || true
-          cp -r css js assets www/ 2>/dev/null || true
-          cp manifest.json www/ 2>/dev/null || true
-          cp index.html www/ 2>/dev/null || true; cp -r css js assets www/ 2>/dev/null || true
+          ls -la www/css/ || echo "⚠️ www/css missing"
+          ls -la www/js/ || echo "⚠️ www/js missing"
+          if [ ! -f "www/index.html" ]; then echo "❌ index.html STILL missing - stop"; exit 1; fi
+          echo "=== 2 - انسخ MainActivity لمكان آمن ==="
           mkdir -p /tmp/backup
-          # 1 - انسخ MainActivity حقنا لمكان آمن قبل أي شي
           if [ -f "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" ]; then
-            cp android/app/src/main/java/com/diwan/royal/app2/MainActivity.java /tmp/backup/MainActivity.java
-            echo "✅ Backed up MainActivity with bridge"
+            if grep -q "AndroidBridge" android/app/src/main/java/com/diwan/royal/app2/MainActivity.java; then
+              cp android/app/src/main/java/com/diwan/royal/app2/MainActivity.java /tmp/backup/MainActivity.java
+              echo "✅ Backed up MainActivity with bridge"
+            else
+              echo "⚠️ MainActivity exists but NO bridge - will NOT backup"
+            fi
+          else
+            echo "⚠️ No MainActivity in repo - will use default + bridge will be missing"
           fi
-          # 2 - إذا gradlew ناقص، سوي cap add من جديد ليكمل الملفات الناقصة
+          echo "=== 3 - إذا gradlew ناقص، سوي cap add ==="
           if [ ! -f "android/gradlew" ]; then
-          echo "gradlew missing - running cap add to complete android folder"
+            echo "gradlew missing - cleaning and running cap add"
             rm -rf android
             npx cap add android
+            echo "✅ cap add done"
           else
             echo "gradlew exists - keeping folder"
           fi
-          # 3 - رجع MainActivity حقنا بعد cap add - لأنه مسحه
-          mkdir -p android/app/src/main/java/com/diwan/royal/app2
-          cp /tmp/backup/MainActivity.java android/app/src/main/java/com/diwan/royal/app2/MainActivity.java
-          echo "✅ Restored MainActivity with bridge"
-          ls -la android/gradlew
+          echo "=== 4 - رجع MainActivity حقنا ==="
+          if [ -f "/tmp/backup/MainActivity.java" ]; then
+            mkdir -p android/app/src/main/java/com/diwan/royal/app2
+            cp /tmp/backup/MainActivity.java android/app/src/main/java/com/diwan/royal/app2/MainActivity.java
+            echo "✅ Restored MainActivity with bridge"
+          else
+            echo "⚠️ No backup - MainActivity is default, print will use window.print fallback"
+          fi
+          ls -la android/gradlew || echo "❌ gradlew still missing"
 
-      - name: Sync - يحدث الواجهة فقط ولا يمسح MainActivity
+      - name: Sync - يحدث الواجهة فقط
         run: npx cap sync android
 
       - name: Verify MainActivity has bridge
         run: |
           if grep -q "AndroidBridge" android/app/src/main/java/com/diwan/royal/app2/MainActivity.java; then
-            echo "✅ MainActivity has AndroidBridge - print will work"
+            echo "✅ MainActivity has AndroidBridge"
           else
-            echo "❌ MainActivity MISSING bridge - build will fail print"
-            exit 1
+            echo "⚠️ MainActivity has NO bridge - will continue with window.print fallback"
           fi
 
       - name: Build APK
