@@ -50,14 +50,26 @@ jobs:
           echo "=== www content ==="
           ls -la www/ || echo "www is empty - index.html is missing from repo!"
 
-      - name: Add Android ONLY if missing - لا تمسح MainActivity
+      - name: Fix 【entity-Android¦canonical_name=Android】 - انسخ MainActivity ثم كمل الناقص ثم رجعه
         run: |
-          if [ ! -d "android/app/src/main/java/com/diwan/royal/app2" ]; then
-            echo "Android folder missing - adding fresh"
+          mkdir -p /tmp/backup
+          # 1 - انسخ MainActivity حقنا لمكان آمن قبل أي شي
+          if [ -f "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" ]; then
+            cp android/app/src/main/java/com/diwan/royal/app2/MainActivity.java /tmp/backup/MainActivity.java
+            echo "✅ Backed up MainActivity with bridge"
+          fi
+          # 2 - إذا gradlew ناقص، سوي cap add من جديد ليكمل الملفات الناقصة
+          if [ ! -f "android/gradlew" ]; then
+            echo "gradlew missing - running cap add to complete android folder"
             npx cap add android
           else
-            echo "Android folder exists - KEEP custom MainActivity, do NOT add"
+            echo "gradlew exists - keeping folder"
           fi
+          # 3 - رجع MainActivity حقنا بعد cap add - لأنه مسحه
+          mkdir -p android/app/src/main/java/com/diwan/royal/app2
+          cp /tmp/backup/MainActivity.java android/app/src/main/java/com/diwan/royal/app2/MainActivity.java
+          echo "✅ Restored MainActivity with bridge"
+          ls -la android/gradlew
 
       - name: Sync - يحدث الواجهة فقط ولا يمسح MainActivity
         run: npx cap sync android
