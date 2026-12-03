@@ -55,6 +55,8 @@ jobs:
 
       - name: Fix 【entity-Android¦canonical_name=Android】 - انسخ MainActivity ثم كمل الناقص ثم رجعه
         run: |
+          mkdir -p www
+          cp index.html www/ 2>/dev/null || true; cp -r css js assets www/ 2>/dev/null || true
           mkdir -p /tmp/backup
           # 1 - انسخ MainActivity حقنا لمكان آمن قبل أي شي
           if [ -f "android/app/src/main/java/com/diwan/royal/app2/MainActivity.java" ]; then
