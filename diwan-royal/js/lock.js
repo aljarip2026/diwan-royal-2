@@ -3,31 +3,33 @@ function checkLock(){
   var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
   var screen = document.getElementById('lockScreen');
   if(!screen) return;
-  if(s.lock && s.pattern && s.pattern.length){
-    screen.classList.remove('hidden');
-    isUnlocked = false;
-    document.getElementById('lockMsg').textContent = 'ارسم النمط لفتح التطبيق - مرة واحدة فقط';
-    initPattern();
-  } else if(s.lock){
-    // القفل مفعل بس ما فيه نمط - لازم يعينه من الاعدادات اولا
-    screen.classList.remove('hidden');
-    isUnlocked = false;
-    document.getElementById('lockMsg').textContent = 'لم يتم تعيين نمط بعد - اذهب للاعدادات وعين نمطك';
-    initPattern();
+  if(!s.lock){ screen.classList.add('hidden'); isUnlocked = true; return; }
+  // القفل مفعل
+  screen.classList.remove('hidden');
+  isUnlocked = false;
+  var canvas = document.getElementById('patternCanvas');
+  var noPat = document.getElementById('lockNoPattern');
+  var msg = document.getElementById('lockMsg');
+  var hint = document.getElementById('lockHint');
+  if(!s.pattern || !s.pattern.length){
+    // ما فيه نمط - لا تظهر شبكة النمط، اظهر زر تعيين النمط فقط
+    if(canvas) canvas.style.display = 'none';
+    if(hint) hint.style.display = 'none';
+    if(msg) msg.textContent = 'القفل مفعل لكن لم تعيّن نمطاً بعد';
+    if(noPat) noPat.classList.remove('hidden');
   } else {
-    screen.classList.add('hidden');
-    isUnlocked = true;
+    // فيه نمط - اظهر الشبكة للتحقق فقط
+    if(canvas) canvas.style.display = 'block';
+    if(hint) hint.style.display = 'block';
+    if(noPat) noPat.classList.add('hidden');
+    if(msg) msg.textContent = 'ارسم النمط لفتح التطبيق - مرة واحدة فقط';
+    initPattern();
   }
 }
 function lockNow(){
   var s = JSON.parse(localStorage.getItem('diwan_set')||'{}');
   if(!s.lock) return;
-  var screen = document.getElementById('lockScreen');
-  if(!screen) return;
-  screen.classList.remove('hidden');
-  isUnlocked = false;
-  document.getElementById('lockMsg').textContent = 'ارسم النمط لفتح التطبيق - مرة واحدة فقط';
-  initPattern();
+  checkLock();
 }
 // تعيين النمط من الاعدادات فقط - هذا هو المكان الوحيد
 function openSetPattern(){
@@ -76,6 +78,10 @@ function initSetPattern(){
     setTimeout(function(){
       document.getElementById('setPatternModal').classList.add('hidden');
       if(document.getElementById('lockToggle')) document.getElementById('lockToggle').checked = true;
+      // بعد تعيين النمط، اخفِ شاشة القفل وادخل التطبيق
+      var ls = document.getElementById('lockScreen');
+      if(ls) ls.classList.add('hidden');
+      isUnlocked = true;
       alert('تم تعيين النمط بنجاح ✅\nالحين عند الخروج والعودة، ارسم نفس هذا النمط لفتح التطبيق');
     }, 600);
     drawing=[]; draw();
@@ -119,7 +125,10 @@ function initPattern(){
     var msg = document.getElementById('lockMsg');
     var cur = JSON.parse(localStorage.getItem('diwan_set')||'{}');
     if(!cur.pattern || !cur.pattern.length){
-      msg.textContent = 'لم يتم تعيين نمط بعد - عينه من الاعدادات';
+      msg.textContent = 'لم يتم تعيين نمط بعد - اضغط زر تعيين النمط';
+      var noPat = document.getElementById('lockNoPattern');
+      if(noPat) noPat.classList.remove('hidden');
+      canvas.style.display = 'none';
       drawing=[]; draw(); return;
     }
     if(drawing.length < 4){ msg.textContent = 'ارسم 4 نقاط على الاقل'; drawing=[]; draw(); return; }
