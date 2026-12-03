@@ -80,6 +80,20 @@ jobs:
           else
             echo "⚠️ No backup - MainActivity is default, print will use window.print fallback"
           fi
+                    echo "=== 5 - رجع أيقونة التاج ==="
+          ICON=""
+          if [ -f "diwan-royal/assets/icon.png" ]; then ICON="diwan-royal/assets/icon.png"; echo "✅ Found icon in diwan-royal/assets/icon.png"; fi
+          if [ -z "$ICON" ] && [ -f "assets/icon.png" ]; then ICON="assets/icon.png"; echo "✅ Found icon in assets/icon.png"; fi
+          if [ -z "$ICON" ] && [ -f "diwan-royal/icon.png" ]; then ICON="diwan-royal/icon.png"; echo "✅ Found icon in diwan-royal/icon.png"; fi
+          if [ -n "$ICON" ]; then
+            for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do mkdir -p "$d"; cp "$ICON" "$d/ic_launcher.png"; cp "$ICON" "$d/ic_launcher_round.png"; done
+            echo "✅ App icon restored to all sizes"
+          else
+            echo "⚠️ icon.png NOT FOUND - check: diwan-royal/assets/icon.png"
+            echo "=== what is in assets? ==="
+            ls -la assets/ 2>/dev/null || echo "no assets folder in root"
+            ls -la diwan-royal/assets/ 2>/dev/null || echo "no assets folder in diwan-royal"
+          fi
           ls -la android/gradlew || echo "❌ gradlew still missing"
 
       - name: Sync - يحدث الواجهة فقط
