@@ -124,3 +124,12 @@ canvas{touch-action:none;background:#fff;border-radius:18px;width:100%;max-width
 .drawer-overlay.show{display:block}
 @media(max-width:480px){.stats{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
 @media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{position:absolute;inset:0;width:100%}}
+/* العمود الجانبي العمودي في التقرير - خارج الجدول */
+.report-wrap{display:flex;gap:10px;align-items:stretch}
+.report-main{flex:1;min-width:0}
+.report-side{width:34px;background:#0A123C;border:2px solid #D4AF37;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.report-side span{writing-mode:vertical-rl;transform:rotate(180deg);color:#FFD700;font-size:13px;font-weight:800;letter-spacing:1.5px;white-space:nowrap;padding:10px 0}
+@media print{
+  .report-side{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .report-head,.report-table th,.report-table .net-row td{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
