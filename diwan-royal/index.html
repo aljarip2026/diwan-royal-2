@@ -50,7 +50,7 @@
     <div class="drawer-foot">
       <button class="btn-gold" onclick="document.getElementById('exportCsv').click()">📤 تصدير البيانات</button>
       <label class="btn-ghost" style="cursor:pointer">📥 استيراد بيانات<input type="file" id="importFileDrawer" accept=".json" hidden></label>
-      <p class="muted" style="text-align:center">صُنع بحب في اليمن 🇾🇪<br>حساباتي © 2026</p>
+      <p class="muted" style="text-align:center;font-weight:900;font-size:15px;color:#FFD700">حساباتي 👑<br><span style="font-size:12px;color:#C8D0F5">الجرب • 784693794</span></p>
     </div>
   </div>
   <button class="drawer-close" id="closeDrawer">✕</button>
@@ -63,8 +63,8 @@
       <h1>مرحباً بك في حساباتي 👑</h1>
       <p>سجّل دخلك ومصروفك، وتابع تحويلاتك، واطبع كشف حساب احترافي.</p>
       <div class="stats">
-        <div class="stat in"><span>⬆️ الدخل</span><b id="totalIn">0</b><small>ريال</small></div>
-        <div class="stat out"><span>⬇️ المصروف</span><b id="totalOut">0</b><small>ريال</small></div>
+        <div class="stat in"><span>⬆️ القبض</span>
+        <div class="stat out"><span>⬇️ الصرف</span>
         <div class="stat bal"><span>💎 الصافي</span><b id="totalBal">0</b><small>ريال</small></div>
       </div>
       <div class="hero-actions">
@@ -88,7 +88,7 @@
   <section class="page" id="page-add">
     <div class="card">
       <h3>➕ إضافة حركة جديدة</h3>
-      <div class="seg"><button type="button" data-type="in" class="active">⬆️ دخل</button><button type="button" data-type="out">⬇️ مصروف</button></div>
+      <div class="seg"><button type="button" data-type="in" class="active">⬆️ قبض</button><button type="button" data-type="out">⬇️ صرف</button></div>
       <form id="txForm">
         <label>المبلغ</label><input id="fAmount" type="number" step="0.01" required placeholder="مثال: 50000">
         <div class="row2"><div><label>العملة</label><select id="fCurrency"><option value="YER">ريال يمني 🇾🇪</option><option value="SAR">ريال سعودي 🇸🇦</option><option value="USD">دولار 💵</option><option value="EUR">يورو 💶</option></select></div><div><label>التاريخ</label><input id="fDate" type="date" required></div></div>
@@ -196,6 +196,7 @@
   </div>
 </div>
 
+<script src="js/print.js"></script>
 <script src="js/app.js"></script>
 <script src="js/lock.js"></script>
 </body>
