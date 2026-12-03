@@ -1,96 +1,121 @@
 package com.diwan.royal.app2;
 
-import andro\u0069d.app.Activity;
-import andro\u0069d.content.Context;
-import andro\u0069d.os.Bundle;
-import andro\u0069d.os.Environment;
-import andro\u0069d.os.Handler;
-import andro\u0069d.os.Looper;
-import andro\u0069d.print.PrintAttributes;
-import andro\u0069d.print.PrintDocumentAdapter;
-import andro\u0069d.print.PrintManager;
-import andro\u0069d.webkit.JavascriptInterface;
-import andro\u0069d.webkit.WebView;
-import andro\u0069d.webkit.WebViewClient;
-import andro\u0069d.widget.Toast;
+import android.app.DownloadManager;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
+    private WebView printWebView;
+
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // طريقة أمس: ربط واحد فقط بعد 800ms - لا نلمس WebView الرئيسي أبدا
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-            @Override public void run() {
-                try {
-                    WebView wv = getBridge().getWebView();
-                    if (wv != null) {
-                        wv.addJavascriptInterface(new AndroidBridge(MainActivity.this), "AndroidBridge");
-                    }
-                } catch (Exception e) {}
-            }
-        }, 800);
     }
 
-    public static class AndroidBridge {
-        Activity activity;
-        AndroidBridge(Activity a) { activity = a; }
+    @Override
+    public void onStart() {
+        super.onStart();
+        try {
+            WebView wv = getBridge().getWebView();
+            if (wv != null) {
+                wv.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
+                // هذا يخلي تحميل الملفات من المتصفح يشتغل
+                wv.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+                    try {
+                        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "حساباتي/backup.json");
+                        ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
+                        Toast.makeText(this, "تم حفظ النسخة في التنزيلات", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "تعذر التحميل", Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        } catch (Exception e) { }
+    }
+
+    public class AndroidBridge {
+        private final Context ctx;
+        AndroidBridge(Context c) { ctx = c; }
 
         @JavascriptInterface
         public void printReport(final String html) {
-            activity.runOnUiThread(new Runnable() {
-                @Override public void run() {
-                    try {
-                        // طريقة أمس: WebView مخفي مثبت 1x1 في الشاشة - هذا اللي كان يفتح قائمة الطباعة
-                        final andro\u0069d.view.ViewGroup root = (andro\u0069d.view.ViewGroup) activity.getWindow().getDecorView();
-                        final WebView printWebView = new WebView(activity);
-                        printWebView.setLayoutParams(new andro\u0069d.view.ViewGroup.LayoutParams(1, 1));
-                        root.addView(printWebView);
-                        printWebView.setWebViewClient(new WebViewClient() {
-                            @Override public void onPageFinished(WebView view, String url) {
-                                try {
-                                    PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
-                                    PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("hesabati-report");
-                                    PrintAttributes attrs = new PrintAttributes.Builder()
+            runOnUiThread(() -> {
+                try {
+                    if (printWebView == null) {
+                        printWebView = new WebView(ctx);
+                        printWebView.setWebViewClient(new WebViewClient());
+                        printWebView.getSettings().setJavaScriptEnabled(true);
+                    }
+                    printWebView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                    printWebView.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            try {
+                                PrintManager pm = (PrintManager) ctx.getSystemService(Context.PRINT_SERVICE);
+                                String jobName = "كشف_حساب_حساباتي";
+                                PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(jobName);
+                                PrintAttributes attrs = new PrintAttributes.Builder()
                                         .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                        .setResolution(new PrintAttributes.Resolution("hesabati", "hesabati", 300, 300))
+                                        .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300))
                                         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                         .build();
-                                    // هذا يفتح قائمة طباعة الهاتف - Save as PDF
-                                    pm.print("كشف حساب - حساباتي", adapter, attrs);
-                                } catch (Exception e) {
-                                    Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
-                                }
-                                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                                    @Override public void run() { try { root.removeView(printWebView); } catch (Exception e) {} }
-                                }, 3000);
+                                pm.print(jobName, adapter, attrs);
+                                Toast.makeText(ctx, "اختر: حفظ كـ PDF", Toast.LENGTH_LONG).show();
+                            } catch (Exception e) {
+                                Toast.makeText(ctx, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                             }
-                        });
-                        printWebView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
-                    } catch (Exception e) {
-                        Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
-                    }
+                        }
+                    });
+                } catch (Exception e) {
+                    Toast.makeText(ctx, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                 }
             });
         }
 
         @JavascriptInterface
         public void saveBackup(final String fileName, final String json) {
-            activity.runOnUiThread(new Runnable() {
-                @Override public void run() {
-                    try {
-                        File folder = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "حساباتي");
-                        if (!folder.exists()) folder.mkdirs();
-                        File file = new File(folder, fileName);
-                        FileOutputStream fos = new FileOutputStream(file);
-                        fos.write(json.getBytes("UTF-8"));
-                        fos.close();
-                        Toast.makeText(activity, "تم حفظ النسخة في: التنزيلات / حساباتي / " + fileName, Toast.LENGTH_LONG).show();
-                    } catch (Exception e) {
-                        Toast.makeText(activity, "تعذر الحفظ", Toast.LENGTH_LONG).show();
+            runOnUiThread(() -> {
+                try {
+                    String name = (fileName == null || fileName.isEmpty()) ? "backup.json" : fileName;
+                    byte[] data = json.getBytes(StandardCharsets.UTF_8);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        android.content.ContentValues values = new android.content.ContentValues();
+                        values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                        values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
+                        values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/حساباتي");
+                        Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (uri != null) {
+                            try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                                os.write(data);
+                            }
+                            Toast.makeText(ctx, "تم حفظ النسخة في: التنزيلات / حساباتي / " + name, Toast.LENGTH_LONG).show();
+                            return;
+                        }
                     }
+                    File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "حساباتي");
+                    if (!dir.exists()) dir.mkdirs();
+                    File f = new File(dir, name);
+                    try (FileOutputStream fos = new FileOutputStream(f)) { fos.write(data); }
+                    Toast.makeText(ctx, "تم حفظ النسخة في: التنزيلات / حساباتي / " + name, Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(ctx, "تعذر حفظ النسخة", Toast.LENGTH_LONG).show();
                 }
             });
         }
