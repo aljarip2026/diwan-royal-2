@@ -28,13 +28,27 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build web
+      - name: Build web - دور على index.html وين ما كان
         run: |
+          echo "=== files in repo ==="
+          ls -la
+          echo "=== find index.html ==="
+          find . -maxdepth 3 -name "index.html" -not -path "*/node_modules/*" -not -path "*/android/*" | head -n 20
           mkdir -p www
-          cp index.html www/
-          cp -r css js assets www/ 2>/dev/null || true
+          # إذا index.html في الأول انسخه
+          if [ -f "index.html" ]; then cp index.html www/; fi
+          # إذا index.html داخل مجلد www قديم انسخه
+          if [ -f "www/index.html" ]; then echo "already in www"; fi
+          # إذا index.html داخل مجلد app أو src انسخه
+          FOUND=$(find . -maxdepth 3 -name "index.html" -not -path "*/node_modules/*" -not -path "*/android/*" -not -path "./www/*" | head -n 1)
+          if [ -n "$FOUND" ] && [ "$FOUND" != "./index.html" ]; then echo "Found at $FOUND - copying"; cp "$FOUND" www/index.html; fi
+          # انسخ المجلدات إذا موجودة
+          cp -r css www/ 2>/dev/null || true
+          cp -r js www/ 2>/dev/null || true
+          cp -r assets www/ 2>/dev/null || true
           cp manifest.json www/ 2>/dev/null || true
-          ls www/
+          echo "=== www content ==="
+          ls -la www/ || echo "www is empty - index.html is missing from repo!"
 
       - name: Add Android ONLY if missing - لا تمسح MainActivity
         run: |
