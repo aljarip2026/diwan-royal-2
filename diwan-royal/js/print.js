@@ -1,14 +1,14 @@
-// طباعة بيضاء تفتح قائمة طباعة الهاتف مباشرة - مثل الصورة الثانية
+// طباعة بدون متصفح - اذا الجسر غير موجود نعيد المحاولة ولا نفتح متصفح ابدا
 function nativePrintReport(){
   var area = document.getElementById('printArea');
   if(!area || !area.innerHTML.trim()){ alert('اعرض التقرير أولاً ثم اضغط طباعة'); return; }
-  // نبني نسخة بيضاء للطباعة - بدون خلفية سوداء
-  var whiteHtml = '<html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - حساباتي</title><style>'
-    + 'body{background:#fff!important;color:#111!important;font-family:Tahoma;padding:16px;margin:0}'
-    + '.report-wrap{display:flex;gap:10px}'
-    + '.report-side{width:30px;background:#0A123C;border:2px solid #D4AF37;border-radius:10px;display:flex;align-items:center;justify-content:center}'
-    + '.report-side span{writing-mode:vertical-rl;transform:rotate(180deg);color:#FFD700;font-size:12px;font-weight:800}'
-    + '.report-main{flex:1}'
+  // نسخة الطباعة فقط: بيضاء + السطر الجانبي العمودي هنا فقط
+  var printHtml = '<html dir="rtl"><head><meta charset="utf-8"><title>كشف حساب - حساباتي</title><style>'
+    + 'body{background:#fff!important;color:#111!important;font-family:Tahoma;padding:0;margin:0}'
+    + '.report-wrap{display:flex;gap:0}'
+    + '.report-side{width:36px;background:#0A123C;border:2px solid #D4AF37;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}'
+    + '.report-side span{writing-mode:vertical-rl;transform:rotate(180deg);color:#FFD700;font-size:13px;font-weight:800;letter-spacing:1px;white-space:nowrap;padding:10px 0}'
+    + '.report-main{flex:1;padding:14px}'
     + '.report-head{text-align:center;background:#0A123C!important;color:#fff!important;border-radius:12px;padding:16px;border:2px solid #D4AF37}'
     + '.report-head h2{color:#FFD700;margin:6px 0}'
     + '.report-icon{width:60px;height:60px;border-radius:12px}'
@@ -17,24 +17,24 @@ function nativePrintReport(){
     + 'th{background:#0A123C!important;color:#FFD700!important;padding:10px}'
     + 'td{padding:9px;border-bottom:1px solid #ddd;text-align:center}'
     + '.net-row td{background:#0A123C!important;color:#FFD700!important}'
-    + '</style></head><body>' + area.innerHTML + '</body></html>';
-  // 1 - جسر أندرويد - يطبع من نفس WebView ويفتح قائمة الهاتف
-  try{
-    if(window.AndroidBridge && window.AndroidBridge.printReport){
-      window.AndroidBridge.printReport(whiteHtml);
-      return;
+    + '</style></head><body><div class="report-wrap"><div class="report-side"><span>الجرب • 784693794 • حساباتي</span></div><div class="report-main">' + area.innerHTML + '</div></div></body></html>';
+  // نحاول 3 مرات مع الجسر - لا نفتح متصفح ابدا
+  var tries = 0;
+  function tryBridge(){
+    tries++;
+    try{
+      if(window.AndroidBridge && window.AndroidBridge.printReport){
+        window.AndroidBridge.printReport(printHtml);
+        return;
+      }
+    }catch(e){}
+    if(tries < 6){
+      setTimeout(tryBridge, 500);
+    } else {
+      alert('الجسر غير مربوط - اطلع من التطبيق وادخل مرة ثانية ثم اضغط طباعة');
     }
-  }catch(e){}
-  // 2 - بديل: نافذة بيضاء جديدة + طباعة - تفتح قائمة الهاتف
-  try{
-    var w = window.open('', '_blank');
-    if(w){
-      w.document.write(whiteHtml + '<script>window.onload=function(){setTimeout(function(){window.print();},600)}<\/script>');
-      w.document.close();
-      return;
-    }
-  }catch(e){}
-  window.print();
+  }
+  tryBridge();
 }
 function exportBackupToPhone(){
   var data = {
@@ -89,13 +89,6 @@ document.addEventListener('DOMContentLoaded', function(){
       exp.onclick = exportBackupToPhone;
       exp.textContent = '📤 تصدير نسخة احتياطية لملفات الهاتف';
     }
-    document.querySelectorAll('button, span, label, h3, option').forEach(function(el){
-      if(el.children.length) return;
-      if(el.textContent.trim() === 'دخل') el.textContent = 'قبض';
-      if(el.textContent.trim() === 'مصروف') el.textContent = 'صرف';
-      if(el.textContent.trim() === 'الدخل') el.textContent = 'القبض';
-      if(el.textContent.trim() === 'المصروف') el.textContent = 'الصرف';
-    });
   }, 500);
 });
 window.nativePrintReport = nativePrintReport;
