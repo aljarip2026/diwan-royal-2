@@ -29,7 +29,12 @@ jobs:
         run: npm install
 
       - name: Build web
-        run: echo "static site - no build needed"
+        run: |
+          mkdir -p www
+          cp index.html www/
+          cp -r css js assets www/ 2>/dev/null || true
+          cp manifest.json www/ 2>/dev/null || true
+          ls www/
 
       - name: Add Android ONLY if missing - لا تمسح MainActivity
         run: |
