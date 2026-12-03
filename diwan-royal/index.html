@@ -10,16 +10,23 @@
 </head>
 <body>
 
-<!-- شاشة القفل - بدون زر اعادة تعيين للامان -->
 <div id="lockScreen" class="lock hidden">
   <div class="lock-card">
     <div class="crown">👑</div>
     <h2>حساباتي</h2>
     <p id="lockMsg">ارسم النمط لفتح التطبيق</p>
     <canvas id="patternCanvas" width="300" height="300"></canvas>
-    <p class="muted" style="font-size:12px">اذا نسيت النمط، تواصل معنا من القائمة الجانبية</p>
+    <p class="muted" style="font-size:12px">ارسم نفس النمط الذي عينته في الاعدادات</p>
   </div>
 </div>
+
+<!-- نافذة تعيين النمط من الاعدادات فقط -->
+<div id="setPatternModal" class="modal hidden"><div class="modal-box" style="text-align:center"><div class="modal-head"><h3 style="margin:0">🔒 تعيين نمط جديد</h3><button id="closeSetPattern">X</button></div>
+<p id="setPatternMsg">ارسم نمطا جديدا - 4 نقاط على الاقل</p>
+<canvas id="setPatternCanvas" width="300" height="300" style="background:#111;border-radius:16px"></canvas>
+<p class="muted">هذا هو المكان الوحيد لتعيين النمط</p>
+<button id="cancelSetPattern" class="btn-ghost">الغاء</button>
+</div></div>
 
 <header class="topbar">
   <button id="menuBtn" class="menu-btn">☰</button>
@@ -33,6 +40,12 @@
     <option value="teal">🩵 فيروزي</option>
     <option value="brown">🤎 بني فاخر</option>
     <option value="light">🤍 ابيض فاخر</option>
+    <option value="silver">🩶 فضي ملكي</option>
+    <option value="navy">⚓ كحلي فاخر</option>
+    <option value="olive">🫒 زيتوني</option>
+    <option value="maroon">🍷 عنابي</option>
+    <option value="orange">🧡 برتقالي ملكي</option>
+    <option value="pink">💗 وردي فاتح</option>
   </select>
 </header>
 
@@ -41,14 +54,14 @@
   <div class="hero">
     <p>👋 اهلا بك في حساباتي</p>
     <h1>كشف حسابك في مكان واحد</h1>
-    <p>سجل كل قبض وصرف، وعدل او احذف اي حركة بضغطة واحدة.</p>
+    <p>سجل كل قبض وصرف، وحول بين حساباتك بقيد بسيط.</p>
     <div class="stats">
       <div class="stat in"><small>💰 اجمالي القبض</small><b id="totalIn">0</b><small>المدين</small></div>
       <div class="stat out"><small>💸 اجمالي الصرف</small><b id="totalOut">0</b><small>الدائن</small></div>
       <div class="stat"><small>⚖️ الرصيد</small><b id="totalBal">0</b><small id="txCount">0 حركة</small></div>
     </div>
   </div>
-  <div class="card"><h3>📋 اخر الحركات - اضغط تعديل او حذف</h3><div id="recentList"></div></div>
+  <div class="card"><h3>📋 اخر الحركات</h3><div id="recentList"></div></div>
 </section>
 
 <section id="page-add" class="page">
@@ -62,6 +75,18 @@
       <div class="row2"><div><label>الحساب</label><select id="fAccount"></select></div><div><label>التصنيف</label><select id="fCat"><option>عام</option><option>مبيعات</option><option>رواتب</option><option>ايجار</option><option>مشتريات</option><option>اخرى</option></select></div></div>
       <button class="btn-gold" type="submit">💾 حفظ الحركة</button>
       <p id="saveMsg" style="text-align:center;color:#22C98D;font-weight:800"></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>🔄 تحويل بين الحسابات</h2>
+    <p class="muted">قيد بسيط: مدين من حساب، دائن الى حساب اخر</p>
+    <form id="transferForm">
+      <div class="row2"><div><label>من حساب (مدين)</label><select id="tFrom"></select></div><div><label>الى حساب (دائن)</label><select id="tTo"></select></div></div>
+      <label>المبلغ</label><input id="tAmount" type="number" step="0.01" required placeholder="0.00">
+      <div class="row2"><div><label>العملة</label><select id="tCurr"><option>YER</option><option>SAR</option><option>USD</option><option>EUR</option></select></div><div><label>التاريخ</label><input id="tDate" type="date" required></div></div>
+      <label>البيان</label><input id="tNote" placeholder="مثال: تحويل من الصندوق الى البنك">
+      <button class="btn-gold" type="submit">🔄 تنفيذ التحويل</button>
+      <p id="transferMsg" style="text-align:center;color:#22C98D;font-weight:800"></p>
     </form>
   </div>
 </section>
@@ -85,7 +110,7 @@
 <section id="page-settings" class="page">
   <div class="card">
     <h2>⚙️ الاعدادات</h2>
-    <label>🎨 تغيير الثيم</label>
+    <label>🎨 تغيير الثيم - 14 ثيم</label>
     <select id="themeSelect2" class="theme" style="width:100%">
       <option value="gold">✨ ذهبي ملكي</option>
       <option value="emerald">💚 زمردي</option>
@@ -95,24 +120,28 @@
       <option value="teal">🩵 فيروزي</option>
       <option value="brown">🤎 بني فاخر</option>
       <option value="light">🤍 ابيض فاخر</option>
+      <option value="silver">🩶 فضي ملكي</option>
+      <option value="navy">⚓ كحلي فاخر</option>
+      <option value="olive">🫒 زيتوني</option>
+      <option value="maroon">🍷 عنابي</option>
+      <option value="orange">🧡 برتقالي ملكي</option>
+      <option value="pink">💗 وردي فاتح</option>
     </select>
-    <div class="switch" style="margin-top:16px"><span>🔒 تفعيل قفل النمط</span><input type="checkbox" id="lockToggle"></div>
-    <p class="muted">عند التفعيل، تظهر شاشة القفل اول ما تدخل التطبيق.</p>
-    <button id="resetPatternSettings" class="btn-ghost">🔄 اعادة تعيين النمط (من الاعدادات فقط)</button>
-    <p class="muted">هذا الزر موجود هنا فقط للامان، وليس في شاشة القفل.</p>
+    <div class="switch" style="margin-top:16px"><span>🔒 تفعيل الخصوصية (قفل النمط)</span><input type="checkbox" id="lockToggle"></div>
+    <p class="muted">عند التفعيل والخروج من التطبيق والعودة، تظهر شاشة القفل وتطلب نفس النمط المعين هنا فقط.</p>
+    <button id="setPatternBtn" class="btn-gold">🔒 تغيير نمط النقش من هنا فقط</button>
+    <p class="muted">شاشة القفل للتحقق فقط، لا يمكن تعيين نمط منها.</p>
     <hr>
     <h3>💾 نسخ احتياطي</h3>
     <button id="exportBtn" class="btn-gold">📤 تصدير نسخة احتياطية</button>
     <button id="exportCsv" class="btn-ghost">📄 تصدير CSV</button>
     <label class="btn-ghost">📥 استعادة نسخة<input type="file" id="importFile" accept=".json" hidden></label>
-    <p class="muted">الملفات تحفظ في ملفات الهاتف > Download > حساباتي</p>
     <hr>
     <button id="clearBtn" class="btn-danger">🗑️ مسح كل البيانات</button>
   </div>
 </section>
 </main>
 
-<!-- نافذة تعديل الحركة -->
 <div id="editModal" class="modal hidden"><div class="modal-box"><div class="modal-head"><h3 style="margin:0">✏️ تعديل الحركة</h3><button id="closeEdit">X</button></div>
 <form id="editForm">
 <input type="hidden" id="eIndex">
@@ -123,33 +152,23 @@
 <button class="btn-gold" type="submit">💾 حفظ التعديل</button>
 </form></div></div>
 
-<!-- نافذة الكشف -->
-<div id="reportModal" class="modal hidden"><div class="modal-box"><div class="modal-head"><h3 style="margin:0">📋 كشف الحساب</h3><button id="closeModal">X</button></div><div id="printArea"></div><div class="modal-actions"><button id="printBtn" class="btn-gold" style="margin:0">🖨️ طباعة</button><button id="pdfBtn" class="btn-ghost" style="margin:0">📄 حفظ PDF</button></div></div></div>
+<div id="reportModal" class="modal hidden"><div class="modal-box report-box"><div class="modal-head"><h3 style="margin:0">📋 كشف الحساب</h3><button id="closeModal">X</button></div><div id="printArea"></div><div class="modal-actions"><button id="printBtn" class="btn-gold" style="margin:0">🖨️ طباعة</button><button id="pdfBtn" class="btn-ghost" style="margin:0">📄 حفظ PDF</button></div></div></div>
 
-<!-- نافذة تواصل معنا -->
 <div id="contactModal" class="modal hidden"><div class="modal-box" style="text-align:center"><div class="modal-head"><h3 style="margin:0">📞 تواصل معنا</h3><button id="closeContact">X</button></div>
-<div style="font-size:64px">👑</div>
-<h2>الجرب</h2>
-<p class="muted">يسعدنا تواصلك معنا في أي وقت</p>
+<div style="font-size:64px">👑</div><h2>الجرب</h2><p class="muted">يسعدنا تواصلك معنا في أي وقت</p>
 <button id="contactNumberBtn" class="btn-gold">📱 784693794 - اضغط للتواصل</button>
 <div id="contactOptions" class="hidden" style="margin-top:12px;display:flex;gap:10px">
 <button id="callBtn" class="btn-gold" style="flex:1">📞 اتصال</button>
 <button id="waBtn" class="btn-ghost" style="flex:1;margin:0">💬 واتساب</button>
-</div>
-<p class="muted">عند الضغط على الرقم تظهر خيارات الاتصال والواتساب</p>
-</div></div>
+</div></div></div>
 
-<!-- نافذة حول التطبيق -->
 <div id="aboutModal" class="modal hidden"><div class="modal-box" style="text-align:center"><div class="modal-head"><h3 style="margin:0">ℹ️ حول التطبيق</h3><button id="closeAbout">X</button></div>
-<div style="font-size:64px">👑</div>
-<h2>حساباتي</h2>
-<p><b>النسخة:</b> 4.0</p>
-<p>تطبيق حساباتي لإدارة الإيرادات والمصروفات وكشف الحساب التفصيلي، مع قفل النمط، والطباعة، والنسخ الاحتياطي، والثيمات الملكية.</p>
+<div style="font-size:64px">👑</div><h2>حساباتي</h2><p><b>النسخة:</b> 5.0</p>
+<p>تطبيق حساباتي لإدارة الإيرادات والمصروفات والتحويل بين الحسابات وكشف الحساب التفصيلي، مع قفل النمط والطباعة والنسخ الاحتياطي.</p>
 <p class="muted">صمم بعناية لخدمتك - الجرب</p>
 <button class="btn-gold" onclick="document.getElementById('aboutModal').classList.add('hidden')">فهمت ✅</button>
 </div></div>
 
-<!-- القائمة الجانبية -->
 <div id="drawerOverlay" class="drawer-overlay"></div>
 <div id="drawer" class="drawer">
   <div class="drawer-head"><div style="font-size:48px">👑</div><h2>حساباتي</h2><p class="muted">الجرب • 784693794</p></div>
