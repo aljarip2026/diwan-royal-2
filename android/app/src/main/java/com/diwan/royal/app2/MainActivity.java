@@ -18,25 +18,20 @@ import java.io.File;
 import java.io.FileOutputStream;
 
 public class MainActivity extends BridgeActivity {
-    private WebView mainWv;
-    private String lastUrl = null;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // نربط الجسر مرتين - مرة بعد 500ms ومرة بعد 1500ms عشان نضمن إنه مربوط قبل ما تضغط طباعة
-        for (int delay : new int[]{500, 1500}) {
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override public void run() {
-                    try {
-                        mainWv = getBridge().getWebView();
-                        if (mainWv != null) {
-                            mainWv.addJavascriptInterface(new AndroidBridge(MainActivity.this), "AndroidBridge");
-                        }
-                    } catch (Exception e) {}
-                }
-            }, delay);
-        }
+        // طريقة أمس: ربط واحد فقط بعد 800ms - لا نلمس WebView الرئيسي أبدا
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override public void run() {
+                try {
+                    WebView wv = getBridge().getWebView();
+                    if (wv != null) {
+                        wv.addJavascriptInterface(new AndroidBridge(MainActivity.this), "AndroidBridge");
+                    }
+                } catch (Exception e) {}
+            }
+        }, 800);
     }
 
     public static class AndroidBridge {
@@ -48,49 +43,32 @@ public class MainActivity extends BridgeActivity {
             activity.runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try {
-                        final MainActivity ma = (MainActivity) activity;
-                        final WebView wv = ma.mainWv;
-                        if (wv == null) {
-                            Toast.makeText(activity, "WebView غير جاهز - حاول مرة ثانية", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        // نحفظ الصفحة الحالية عشان نرجع لها بعد الطباعة
-                        ma.lastUrl = wv.getUrl();
-                        // نثبت مستمع الطباعة مرة واحدة
-                        wv.setWebViewClient(new WebViewClient() {
+                        // طريقة أمس: WebView مخفي مثبت 1x1 في الشاشة - هذا اللي كان يفتح قائمة الطباعة
+                        final andro\u0069d.view.ViewGroup root = (andro\u0069d.view.ViewGroup) activity.getWindow().getDecorView();
+                        final WebView printWebView = new WebView(activity);
+                        printWebView.setLayoutParams(new andro\u0069d.view.ViewGroup.LayoutParams(1, 1));
+                        root.addView(printWebView);
+                        printWebView.setWebViewClient(new WebViewClient() {
                             @Override public void onPageFinished(WebView view, String url) {
-                                // ننتظر 800ms حتى ترتسم الصفحة البيضاء تماما
+                                try {
+                                    PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
+                                    PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("hesabati-report");
+                                    PrintAttributes attrs = new PrintAttributes.Builder()
+                                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                        .setResolution(new PrintAttributes.Resolution("hesabati", "hesabati", 300, 300))
+                                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                        .build();
+                                    // هذا يفتح قائمة طباعة الهاتف - Save as PDF
+                                    pm.print("كشف حساب - حساباتي", adapter, attrs);
+                                } catch (Exception e) {
+                                    Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
+                                }
                                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                                    @Override public void run() {
-                                        try {
-                                            PrintManager pm = (PrintManager) activity.getSystemService(Context.PRINT_SERVICE);
-                                            PrintDocumentAdapter adapter = view.createPrintDocumentAdapter("hesabati-report");
-                                            PrintAttributes attrs = new PrintAttributes.Builder()
-                                                .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                                .setResolution(new PrintAttributes.Resolution("hesabati", "hesabati", 300, 300))
-                                                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                                                .build();
-                                            // هذا هو السطر اللي يفتح قائمة طباعة الهاتف - Save as PDF
-                                            pm.print("كشف حساب - حساباتي", adapter, attrs);
-                                            Toast.makeText(activity, "تم فتح قائمة الطباعة", Toast.LENGTH_SHORT).show();
-                                            // نرجع للتطبيق بعد 3 ثواني
-                                            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                                                @Override public void run() {
-                                                    try {
-                                                        if (ma.lastUrl != null) view.loadUrl(ma.lastUrl);
-                                                        else view.goBack();
-                                                    } catch (Exception e) {}
-                                                }
-                                            }, 3000);
-                                        } catch (Exception e) {
-                                            Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
-                                        }
-                                    }
-                                }, 800);
+                                    @Override public void run() { try { root.removeView(printWebView); } catch (Exception e) {} }
+                                }, 3000);
                             }
                         });
-                        // نحمل نسخة التقرير البيضاء في نفس WebView التطبيق - عشان الطباعة تفتح
-                        wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+                        printWebView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
                     } catch (Exception e) {
                         Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                     }
