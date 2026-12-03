@@ -35,6 +35,10 @@ jobs:
           if [ -f "index.html" ]; then cp index.html www/index.html; echo "✅ index.html from root"; fi
           if [ ! -f "www/index.html" ] && [ -f "src/index.html" ]; then cp src/index.html www/index.html; echo "✅ index.html from src"; fi
           if [ ! -f "www/index.html" ] && [ -f "app/index.html" ]; then cp app/index.html www/index.html; echo "✅ index.html from app"; fi
+          if [ -f "diwan-royal/index.html" ]; then cp diwan-royal/index.html www/index.html; echo "✅ index.html from diwan-royal"; fi
+          cp -r diwan-royal/css www/ 2>/dev/null || true
+          cp -r diwan-royal/js www/ 2>/dev/null || true
+          cp -r diwan-royal/assets www/ 2>/dev/null || true
           # انسخ المجلدات
           cp -r css www/ 2>/dev/null || true
           cp -r js www/ 2>/dev/null || true
