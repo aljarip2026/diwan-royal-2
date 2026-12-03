@@ -39,13 +39,17 @@ public class MainActivity extends BridgeActivity {
         Activity activity;
         AndroidBridge(Activity a) { activity = a; }
 
-        @JavascriptInterface
+                @JavascriptInterface
         public void printReport(final String html) {
             activity.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
                     try {
+                        // نثبت WebView مخفي داخل الشاشة - هذا هو السر: WebView غير مثبت ما يفتح قائمة الطباعة
+                        final andro\u0069d.view.ViewGroup root = (andro\u0069d.view.ViewGroup) activity.getWindow().getDecorView();
                         final WebView printWebView = new WebView(activity);
+                        printWebView.setLayoutParams(new andro\u0069d.view.ViewGroup.LayoutParams(1, 1));
+                        root.addView(printWebView);
                         printWebView.setWebViewClient(new WebViewClient() {
                             @Override
                             public void onPageFinished(WebView view, String url) {
@@ -57,25 +61,18 @@ public class MainActivity extends BridgeActivity {
                                         .setResolution(new PrintAttributes.Resolution("hesabati", "hesabati", 300, 300))
                                         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                         .build();
+                                    // هذا السطر هو اللي يفتح قائمة طباعة الهاتف - مثل صورتك الثانية
                                     printManager.print("كشف حساب - حساباتي", adapter, attrs);
-                                    Toast.makeText(activity, "تم فتح صفحة الطباعة - اختر حفظ PDF", Toast.LENGTH_LONG).show();
                                 } catch (Exception e) {
                                     Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                                 }
+                                // نحذف الـ WebView المخفي بعد الطباعة
+                                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                                    @Override public void run() { try { root.removeView(printWebView); } catch (Exception e) {} }
+                                }, 3000);
                             }
                         });
-                        printWebView.loadDataWithBaseURL(null,
-                            "<html dir='rtl'><head><meta charset='utf-8'><style>"
-                            + "body{font-family:sans-serif;direction:rtl;text-align:right;padding:16px}"
-                            + "table{width:100%;border-collapse:collapse}"
-                            + "th{background:#0A123C;color:#FFD700;padding:10px;font-size:14px}"
-                            + "td{padding:9px;border-bottom:1px solid #ddd;text-align:center;font-size:13px}"
-                            + ".report-head{text-align:center}"
-                            + ".report-icon{width:64px;height:64px;border-radius:12px}"
-                            + ".report-filters span{display:inline-block;background:#eee;padding:5px 10px;border-radius:20px;margin:3px;font-size:12px}"
-                            + ".net-row td{background:#0A123C!important;color:#FFD700!important}"
-                            + "</style></head><body>" + html + "</body></html>",
-                            "text/html", "UTF-8", null);
+                        printWebView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
                     } catch (Exception e) {
                         Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                     }
