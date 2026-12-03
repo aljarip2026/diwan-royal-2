@@ -84,15 +84,17 @@ function buildReport(){
   var list = txs.filter(function(x){ return (!f||x.date>=f) && (!t||x.date<=t) && (cur==='ALL'||x.curr===cur) && (acc==='ALL'||x.account===acc); }).sort(function(a,b){ return a.date.localeCompare(b.date); });
   var bal = 0, td = 0, tc = 0;
   var rows = list.map(function(x,i){ var d = x.type==='in'?Number(x.amount):0, c = x.type==='out'?Number(x.amount):0; td+=d; tc+=c; bal+=d-c; return '<tr><td>'+(i+1)+'</td><td>'+x.date+'</td><td class="note">'+x.note+'</td><td>'+fmt(d)+'</td><td>'+fmt(c)+'</td><td>'+fmt(bal)+'</td></tr>'; }).join('');
-  var net = td - tc;
+    var net = td - tc;
   var netLabel = net >= 0 ? 'مدين' : 'دائن';
-  var netDebit = net >= 0 ? fmt(net) : '0';
-  var netCredit = net < 0 ? fmt(Math.abs(net)) : '0';
+  // صافي الرصيد يظهر في عموده فقط، والعمود الثاني يبقى فاضي
+  var netDebit = net > 0 ? fmt(net) : '';
+  var netCredit = net < 0 ? fmt(Math.abs(net)) : '';
+  var netBalanceText = net === 0 ? '0 متوازن' : fmt(Math.abs(net)) + ' ' + netLabel;
   var accTitle = acc === 'ALL' ? 'جميع الحسابات' : 'حساب ' + acc;
   return '<div class="report-head"><div style="font-size:36px">👑</div><h2>كشف حساب ' + accTitle + '</h2><p>حساباتي • الجرب</p><div class="report-filters"><span>📅 من: '+(f||'البداية')+'</span><span>📅 الى: '+(t||'اليوم')+'</span><span>💱 العملة: '+(cur==='ALL'?'كل العملات':cur)+'</span><span>🏦 الحساب: '+accTitle+'</span><span>📋 عدد الحركات: '+list.length+'</span></div></div>'
     + '<div class="table-scroll"><table class="report-table"><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المدين</th><th>الدائن</th><th>الرصيد</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">لا توجد بيانات في هذا الفلتر</td></tr>')+'</tbody>'
     + '<tfoot><tr><td colspan="3">الاجمالي</td><td>'+fmt(td)+'</td><td>'+fmt(tc)+'</td><td>'+fmt(bal)+'</td></tr>'
-    + '<tr class="net-row"><td colspan="3">صافي الرصيد ('+netLabel+')</td><td>'+netDebit+'</td><td>'+netCredit+'</td><td>'+fmt(bal)+' '+netLabel+'</td></tr></tfoot></table></div>'
+    + '<tr class="net-row"><td colspan="3">صافي الرصيد</td><td>'+netDebit+'</td><td>'+netCredit+'</td><td>'+netBalanceText+'</td></tr></tfoot></table></div>'
     + '<p class="muted" style="text-align:center">⬅️ اسحب الجدول يمين ويسار لعرض جميع الاعمدة ➡️</p>';
 }
 function openModalFix(){ $('reportModal').classList.remove('hidden'); try{ history.pushState({modal:1}, ''); }catch(e){} }
