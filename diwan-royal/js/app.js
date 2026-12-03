@@ -170,11 +170,15 @@ function buildReport(){
   var netCredit = net < 0 ? fmt(Math.abs(net)) : '';
   var netBalanceText = net === 0 ? '0 متوازن' : fmt(Math.abs(net)) + ' ' + netLabel;
   var accTitle = acc === 'ALL' ? 'جميع الحسابات' : 'حساب ' + acc;
-  return '<div class="report-head"><img src="assets/icon.png" class="report-icon" alt="حساباتي" onerror="this.outerHTML=\'<div style=font-size:36px>👑</div>\'"><h2>كشف حساب ' + accTitle + '</h2><p>حساباتي • الجرب • 784693794</p><div class="report-filters"><span>📅 من: '+(f||'البداية')+'</span><span>📅 الى: '+(t||'اليوم')+'</span><span>💱 العملة: '+(cur==='ALL'?'كل العملات':cur)+'</span><span>🏦 الحساب: '+accTitle+'</span><span>📋 عدد الحركات: '+list.length+'</span></div></div>'
+    return '<div class="report-wrap">'
+    + '<div class="report-side"><span>الجرب • 784693794 • حساباتي</span></div>'
+    + '<div class="report-main">'
+    + '<div class="report-head"><img src="assets/icon.png" class="report-icon" alt="حساباتي" onerror="this.outerHTML=\'<div style=font-size:36px>👑</div>\'"><h2>كشف حساب ' + accTitle + '</h2><p>حساباتي • الجرب • 784693794</p><div class="report-filters"><span>📅 من: '+(f||'البداية')+'</span><span>📅 الى: '+(t||'اليوم')+'</span><span>💱 العملة: '+(cur==='ALL'?'كل العملات':cur)+'</span><span>🏦 الحساب: '+accTitle+'</span><span>📋 عدد الحركات: '+list.length+'</span></div></div>'
     + '<div class="table-scroll"><table class="report-table"><thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المدين</th><th>الدائن</th><th>الرصيد</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">لا توجد بيانات في هذا الفلتر</td></tr>')+'</tbody>'
     + '<tfoot><tr><td colspan="3">الاجمالي</td><td>'+fmt(td)+'</td><td>'+fmt(tc)+'</td><td>'+fmt(bal)+'</td></tr>'
     + '<tr class="net-row"><td colspan="3">صافي الرصيد</td><td>'+netDebit+'</td><td>'+netCredit+'</td><td>'+netBalanceText+'</td></tr></tfoot></table></div>'
-    + '<p class="muted" style="text-align:center">⬅️ اسحب الجدول يمين ويسار لعرض جميع الاعمدة ➡️</p>';
+    + '<p class="muted" style="text-align:center">⬅️ اسحب الجدول يمين ويسار لعرض جميع الاعمدة ➡️</p>'
+    + '</div></div>';
 }
 function openModalFix(){ $('reportModal').classList.remove('hidden'); try{ history.pushState({modal:1}, ''); }catch(e){} }
 $('showReport').onclick = function(){ $('printArea').innerHTML = buildReport(); openModalFix(); };
