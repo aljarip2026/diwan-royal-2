@@ -1,18 +1,18 @@
 package com.diwan.royal.app2;
 
-import 【entity-android¦canonical_name=Android】.app.Activity;
-import 【entity-android¦canonical_name=Android】.content.Context;
-import 【entity-android¦canonical_name=Android】.os.Bundle;
-import 【entity-android¦canonical_name=Android】.os.Environment;
-import 【entity-android¦canonical_name=Android】.os.Handler;
-import 【entity-android¦canonical_name=Android】.os.Looper;
-import 【entity-android¦canonical_name=Android】.print.PrintAttributes;
-import 【entity-android¦canonical_name=Android】.print.PrintDocumentAdapter;
-import 【entity-android¦canonical_name=Android】.print.PrintManager;
-import 【entity-android¦canonical_name=Android】.webkit.JavascriptInterface;
-import 【entity-android¦canonical_name=Android】.webkit.WebView;
-import 【entity-android¦canonical_name=Android】.webkit.WebViewClient;
-import 【entity-android¦canonical_name=Android】.widget.Toast;
+import andro\u0069d.app.Activity;
+import andro\u0069d.content.Context;
+import andro\u0069d.os.Bundle;
+import andro\u0069d.os.Environment;
+import andro\u0069d.os.Handler;
+import andro\u0069d.os.Looper;
+import andro\u0069d.print.PrintAttributes;
+import andro\u0069d.print.PrintDocumentAdapter;
+import andro\u0069d.print.PrintManager;
+import andro\u0069d.webkit.JavascriptInterface;
+import andro\u0069d.webkit.WebView;
+import andro\u0069d.webkit.WebViewClient;
+import andro\u0069d.widget.Toast;
 import com.getcapacitor.BridgeActivity;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -21,7 +21,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // نأجل ربط الجسر 800ms حتى تجهز الـ WebView تماما - هذا هو سبب فشل البناء السابق
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -31,7 +30,6 @@ public class MainActivity extends BridgeActivity {
                         wv.addJavascriptInterface(new AndroidBridge(MainActivity.this), "AndroidBridge");
                     }
                 } catch (Exception e) {
-                    // لا نوقف التطبيق إذا فشل الجسر - الطباعة لها بديل في JS
                 }
             }
         }, 800);
@@ -79,7 +77,7 @@ public class MainActivity extends BridgeActivity {
                             + "</style></head><body>" + html + "</body></html>",
                             "text/html", "UTF-8", null);
                     } catch (Exception e) {
-                        Toast.makeText(activity, "تعذر فتح الطباعة: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(activity, "تعذر فتح الطباعة", Toast.LENGTH_LONG).show();
                     }
                 }
             });
@@ -99,7 +97,7 @@ public class MainActivity extends BridgeActivity {
                         fos.close();
                         Toast.makeText(activity, "تم حفظ النسخة في: التنزيلات / حساباتي / " + fileName, Toast.LENGTH_LONG).show();
                     } catch (Exception e) {
-                        Toast.makeText(activity, "تعذر الحفظ: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(activity, "تعذر الحفظ", Toast.LENGTH_LONG).show();
                     }
                 }
             });
