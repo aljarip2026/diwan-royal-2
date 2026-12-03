@@ -88,6 +88,9 @@ jobs:
           if [ -n "$ICON" ]; then
             for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do mkdir -p "$d"; cp "$ICON" "$d/ic_launcher.png"; cp "$ICON" "$d/ic_launcher_round.png"; done
             echo "✅ App icon restored to all sizes"
+                        # احذف الأيقونة المتكيفة الافتراضية اللي تغطي على أيقونتنا
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            rm -rf android/app/src/main/res/drawable/ic_launcher_foreground.xml
           else
             echo "⚠️ icon.png NOT FOUND - check: diwan-royal/assets/icon.png"
             echo "=== what is in assets? ==="
