@@ -154,7 +154,7 @@
   document.addEventListener('DOMContentLoaded', function(){ refreshSelects(); renderAccountsPanel(); showAllOps(); });
   setInterval(function(){ refreshSelects(); renderAccountsPanel(); showAllOps(); }, 4000);
   document.addEventListener('click', function(e){
-    var b = e.target.closest('button, a');
+    var b = e.target.closest('button, a, div, span, li');
     if(!b) return;
     var t = (b.textContent || '').trim();
     if(t.indexOf('طباعة') !== -1){ if(window.AndroidBridge && window.AndroidBridge.printReport){ e.preventDefault(); e.stopPropagation(); window.nativePrintReport(); } return; }
