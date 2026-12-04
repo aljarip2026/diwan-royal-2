@@ -171,8 +171,9 @@
         if(accs.some(function(a){ return a.trim() === name; })){ alert('الحساب "' + name + '" موجود أصلاً'); return; }
         accs.push(name); saveAccounts(accs); refreshSelects(); renderAccountsPanel();
         inputs.forEach(function(inp){ if(inp.value === name) inp.value = ''; });
-        alert('تمت إضافة حساب "' + name + '"');
-      }, 800);
+        alert('تمت إضافة حساب "' + name + '" - سيعاد تحميل التطبيق لتظهر في كل القوائم');
+        setTimeout(function(){ location.reload(); }, 800);
+        
     }
     // إضافة عملية - قل تم الحفظ
     if(t.indexOf('إضافة حركة') !== -1 || t.indexOf('اضافة حركة') !== -1 || t.indexOf('حفظ الحركة') !== -1 || t.indexOf('إضافة') !== -1 && /قبض|صرف/i.test(t)){
