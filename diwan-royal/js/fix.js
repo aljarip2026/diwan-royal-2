@@ -45,11 +45,12 @@
   // ===== امسك أي ضغطة - زر أو صندوق أو نص =====
   document.addEventListener('click', function(e){
     try{
-      var el = e.target;
-      var txt = '';
-      // جمع نص العنصر وكل آبائه - عشان نلقى الكلمة وين ما كانت
-      var node = el;
-      for(var i=0;i<4 && node;i++){ txt += ' ' + (node.textContent || ''); node = node.parentElement; }
+            // لا تمسك إلا الزر نفسه - مو آبائه - عشان التبويبات ما تتأثر
+      var btn = e.target.closest('button, a');
+      if(!btn) return;
+      var txt = (btn.textContent || '').slice(0, 60);
+      // إذا كان تبويب سفلي، اتركه يشتغل طبيعي ولا تمسكه
+      if(btn.closest('footer, nav, [class*="nav"], [class*="tab"], [id*="nav"], [id*="tab"]')) return;
       if(txt.indexOf('طباعة') !== -1){ e.preventDefault(); e.stopPropagation(); doPrint(); return; }
       if(txt.indexOf('تصدير') !== -1 || txt.indexOf('نسخة احتياطية') !== -1){ e.preventDefault(); e.stopPropagation(); doExport(); return; }
       if(txt.indexOf('إضافة حساب') !== -1 || txt.indexOf('اضافة حساب') !== -1){ setTimeout(doAddAccount, 500); return; }
