@@ -34,18 +34,7 @@ public class MainActivity extends BridgeActivity {
             WebView wv = getBridge().getWebView();
             if (wv != null) {
                 wv.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
-                // هذا يخلي تحميل الملفات من المتصفح يشتغل
-                wv.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-                    try {
-                        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                        req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "حساباتي/backup.json");
-                        ((DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(req);
-                        Toast.makeText(this, "تم حفظ النسخة في التنزيلات", Toast.LENGTH_LONG).show();
-                    } catch (Exception e) {
-                        Toast.makeText(this, "تعذر التحميل", Toast.LENGTH_LONG).show();
-                    }
-                });
+                
             }
         } catch (Exception e) { }
     }
